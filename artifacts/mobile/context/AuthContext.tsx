@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, type ApiUser } from "@/lib/api";
+import { api, type ApiDriver, type ApiUser } from "@/lib/api";
 
 export type UserRole = "rider" | "driver";
 
@@ -14,14 +14,25 @@ export interface User {
   avatar?: string;
 }
 
+export interface AuthLoginResult {
+  role: UserRole | null;
+  user: ApiUser;
+  driver: ApiDriver | null;
+}
+
+export interface AuthUpdateRoleResult {
+  user: ApiUser;
+  driver: ApiDriver | null;
+}
+
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  login: (phone: string, password: string) => Promise<UserRole | null>;
+  login: (phone: string, password: string) => Promise<AuthLoginResult>;
   signup: (name: string, email: string, phone: string, password: string) => Promise<UserRole | null>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => Promise<void>;
-  updateRole: (role: UserRole) => Promise<void>;
+  updateRole: (role: UserRole) => Promise<AuthUpdateRoleResult>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -55,12 +66,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const login = useCallback(async (phone: string, password: string): Promise<UserRole | null> => {
-    const { user: apiUser, sessionToken } = await api.auth.login({ phone, password });
+  const login = useCallback(async (phone: string, password: string): Promise<AuthLoginResult> => {
+    const { user: apiUser, sessionToken, driver } = await api.auth.login({ phone, password });
     const u = buildUser(apiUser, sessionToken);
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(u));
     setUser(u);
-    return apiUser.role;
+    return { role: apiUser.role, user: apiUser, driver };
   }, []);
 
   const signup = useCallback(async (
@@ -88,15 +99,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(updated);
   }, [user]);
 
-  const updateRole = useCallback(async (role: UserRole) => {
+  const updateRole = useCallback(async (role: UserRole): Promise<AuthUpdateRoleResult> => {
     if (!user || !user.sessionToken) throw new Error("Not authenticated");
-    const { user: apiUser } = await api.auth.updateRole({
+    const { user: apiUser, driver } = await api.auth.updateRole({
       sessionToken: user.sessionToken,
       role,
     });
     const updated = buildUser(apiUser, user.sessionToken);
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(updated));
     setUser(updated);
+    return { user: apiUser, driver };
   }, [user]);
 
   return (

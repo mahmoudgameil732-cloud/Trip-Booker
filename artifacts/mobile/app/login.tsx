@@ -16,12 +16,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/context/AuthContext";
+import { useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
 
 export default function LoginScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { login } = useAuth();
+  const { hydrateFromAuth } = useDriver();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -39,11 +41,12 @@ export default function LoginScreen() {
     setError("");
     setLoading(true);
     try {
-      const role = await login(identifier, password);
+      const { role, user: apiUser, driver } = await login(identifier, password);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (!role) {
         router.replace("/role-select");
       } else if (role === "driver") {
+        if (driver) await hydrateFromAuth(apiUser, driver);
         router.replace("/(driver-tabs)/" as "/");
       } else {
         router.replace("/");

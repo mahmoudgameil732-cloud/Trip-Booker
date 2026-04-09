@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, type ApiDriver, type ApiUser } from "@/lib/api";
 
 export type VehicleType = "microbus" | "car";
 export type ShiftPeriod = "morning" | "afternoon" | "night";
@@ -51,6 +51,7 @@ interface DriverContextType {
   isLoading: boolean;
   login: (phone: string, password: string) => Promise<boolean>;
   signup: (data: Partial<DriverProfile> & { password: string }) => Promise<void>;
+  hydrateFromAuth: (user: ApiUser, driverRecord: ApiDriver) => Promise<void>;
   logout: () => Promise<void>;
   joinQueue: () => void;
   leaveQueue: () => void;
@@ -90,6 +91,26 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(DRIVER_STORAGE_KEY, JSON.stringify(profile));
     setDriver(profile);
   };
+
+  const hydrateFromAuth = useCallback(async (user: ApiUser, driverRecord: ApiDriver): Promise<void> => {
+    const profile: DriverProfile = {
+      id: String(user.id),
+      dbId: driverRecord.id,
+      name: user.name,
+      phone: user.phone,
+      email: user.email ?? "",
+      country: "Egypt",
+      station: driverRecord.station ?? "Ramses Square Central",
+      vehicleType: (driverRecord.vehicleType ?? "microbus") as VehicleType,
+      vehicleNumber: driverRecord.vehicleNumber ?? "#0000",
+      shift: (driverRecord.shift ?? "morning") as ShiftPeriod,
+      approvalStatus: driverRecord.approved ? "approved" : "pending",
+      rating: parseFloat(driverRecord.rating ?? "0") || 0,
+      totalTrips: driverRecord.totalTrips ?? 0,
+      joinedAt: new Date().toISOString().split("T")[0],
+    };
+    await saveDriver(profile);
+  }, []);
 
   const login = useCallback(async (phone: string, password: string): Promise<boolean> => {
     if (!phone.trim() || !password.trim()) return false;
@@ -234,6 +255,7 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         login,
         signup,
+        hydrateFromAuth,
         logout,
         joinQueue,
         leaveQueue,

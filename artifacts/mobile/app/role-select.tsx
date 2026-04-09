@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/context/AuthContext";
+import { useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
 
 type Role = "rider" | "driver";
@@ -20,6 +21,7 @@ export default function RoleSelectScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user, updateRole, logout } = useAuth();
+  const { hydrateFromAuth } = useDriver();
   const [selected, setSelected] = useState<Role | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -32,8 +34,9 @@ export default function RoleSelectScreen() {
     setLoading(true);
     setError("");
     try {
-      await updateRole(selected);
+      const { user: apiUser, driver } = await updateRole(selected);
       if (selected === "driver") {
+        if (driver) await hydrateFromAuth(apiUser, driver);
         router.replace("/(driver-tabs)/" as "/");
       } else {
         router.replace("/");
