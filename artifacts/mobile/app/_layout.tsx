@@ -19,6 +19,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { BookingProvider } from "@/context/BookingContext";
+import { DriverProvider } from "@/context/DriverContext";
 import { NotificationProvider } from "@/context/NotificationContext";
 
 SplashScreen.preventAutoHideAsync();
@@ -56,7 +57,20 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isLoading || !firstLaunchChecked) return;
-    const publicScreens = new Set(["login", "signup", "splash"]);
+    const publicScreens = new Set([
+      "login",
+      "signup",
+      "splash",
+      "driver-login",
+      "driver-signup",
+      "driver-waiting",
+      "(driver-tabs)",
+      "driver-shift",
+      "driver-queue",
+      "driver-departure",
+      "driver-trip-active",
+      "driver-end-trip",
+    ]);
     const inPublicScreen = publicScreens.has(segments[0] as string);
     const inProtectedScreen = !inPublicScreen && segments[0] !== undefined;
 
@@ -75,19 +89,27 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="login" options={{ headerShown: false }} />
-      <Stack.Screen name="signup" options={{ headerShown: false }} />
-      <Stack.Screen name="trip-results" options={{ headerShown: false }} />
-      <Stack.Screen name="booking-details" options={{ headerShown: false }} />
-      <Stack.Screen name="payment" options={{ headerShown: false }} />
-      <Stack.Screen name="booking-confirmation" options={{ headerShown: false }} />
-      <Stack.Screen name="digital-ticket" options={{ headerShown: false }} />
-      <Stack.Screen name="live-tracking" options={{ headerShown: false }} />
-      <Stack.Screen name="booking-detail" options={{ headerShown: false }} />
-      <Stack.Screen name="rating" options={{ headerShown: false }} />
-      <Stack.Screen name="splash" options={{ headerShown: false }} />
-      <Stack.Screen name="seat-selection" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(driver-tabs)" />
+      <Stack.Screen name="login" />
+      <Stack.Screen name="signup" />
+      <Stack.Screen name="trip-results" />
+      <Stack.Screen name="booking-details" />
+      <Stack.Screen name="payment" />
+      <Stack.Screen name="booking-confirmation" />
+      <Stack.Screen name="digital-ticket" />
+      <Stack.Screen name="live-tracking" />
+      <Stack.Screen name="booking-detail" />
+      <Stack.Screen name="rating" />
+      <Stack.Screen name="splash" />
+      <Stack.Screen name="seat-selection" />
+      <Stack.Screen name="driver-login" />
+      <Stack.Screen name="driver-signup" />
+      <Stack.Screen name="driver-waiting" />
+      <Stack.Screen name="driver-shift" />
+      <Stack.Screen name="driver-departure" />
+      <Stack.Screen name="driver-trip-active" />
+      <Stack.Screen name="driver-end-trip" />
     </Stack>
   );
 }
@@ -115,15 +137,17 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
-              <AuthProvider>
-                <BookingProvider>
-                  <NotificationProvider>
-                    <AuthGate>
-                      <RootLayoutNav />
-                    </AuthGate>
-                  </NotificationProvider>
-                </BookingProvider>
-              </AuthProvider>
+              <DriverProvider>
+                <AuthProvider>
+                  <BookingProvider>
+                    <NotificationProvider>
+                      <AuthGate>
+                        <RootLayoutNav />
+                      </AuthGate>
+                    </NotificationProvider>
+                  </BookingProvider>
+                </AuthProvider>
+              </DriverProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>

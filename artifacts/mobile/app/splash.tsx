@@ -77,6 +77,25 @@ export default function SplashScreen() {
               Already have an account? Sign In
             </Text>
           </Pressable>
+
+          {/* Driver Portal */}
+          <View style={styles.dividerRow}>
+            <View style={[styles.dividerLine, { backgroundColor: "rgba(255,255,255,0.25)" }]} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={[styles.dividerLine, { backgroundColor: "rgba(255,255,255,0.25)" }]} />
+          </View>
+
+          <Pressable
+            onPress={() => router.push("/driver-login")}
+            style={({ pressed }) => [
+              styles.driverBtn,
+              { backgroundColor: "rgba(255,255,255,0.12)", opacity: pressed ? 0.8 : 1 },
+            ]}
+            testID="driver-portal-btn"
+          >
+            <Feather name="truck" size={18} color="rgba(255,255,255,0.9)" />
+            <Text style={styles.driverBtnText}>I'm a Driver · بوابة السائق</Text>
+          </Pressable>
         </View>
       </View>
     </View>
@@ -185,6 +204,35 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     color: "#fff",
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  dividerText: {
+    color: "rgba(255,255,255,0.5)",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  driverBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.2)",
+  },
+  driverBtnText: {
+    color: "rgba(255,255,255,0.9)",
     fontSize: 15,
     fontWeight: "600",
   },

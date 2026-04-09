@@ -1,0 +1,115 @@
+Now I want you to add the Driver part to the same Expo mobile app project.
+
+IMPORTANT:
+- Keep the same design system, colors, spacing, and branding
+- App name stays: Muasla | مواصلة
+- Do NOT create a separate unrelated app
+- Add the Driver flow inside the same project in an organized way
+- Keep the same visual style as the Rider app
+- Make it mobile-first and practical for daily driver use
+
+================================
+GOAL
+================================
+
+Add a complete Driver flow to the existing Expo mobile app.
+
+The Driver section should include:
+
+1) Driver Login / Signup
+- Full name
+- Phone number
+- Email
+- Password
+- Country / Area
+- Station
+- Vehicle type:
+  - Microbus
+  - Car
+- Shift selection
+
+2) Waiting Approval Screen
+- Show pending approval status
+- Driver cannot fully operate until approved by Admin
+
+3) Driver Home Dashboard
+- Driver name
+- Current status
+- Assigned station
+- Vehicle type
+- Current shift
+- Quick actions
+
+4) Shift Screen
+- Start shift
+- View assigned route
+- View selected station
+- Show shift timing
+
+5) Queue Screen
+- Button: "I have arrived" / "لقد وصلت"
+- When clicked, driver enters queue
+- Show queue position
+- Show how many drivers are ahead
+
+6) Trip / Booking Screen
+- Show route name
+- Show rider bookings assigned to this driver
+- Show seat map
+- Show booked seats
+- Clicking a booked seat shows rider details
+
+7) Notifications Screen
+- New rider booked
+- Your turn in queue
+- Shift approved
+- Trip reminder
+
+8) Trip Actions
+- Send reminder to rider
+- Depart Station / مغادرة المحطة
+- End Trip / إنهاء الرحلة
+
+9) Driver Profile
+- Name
+- Phone
+- Email
+- Vehicle type
+- Station
+- Shift
+- Settings
+
+================================
+TECHNICAL REQUIREMENTS
+================================
+
+- Add the Driver flow inside the existing Expo app
+- Organize files cleanly
+- Use proper navigation between Rider and Driver flows
+- Prepare the Driver side for future backend/database connection
+- Reuse shared components where possible
+
+================================
+NAVIGATION
+================================
+
+Create a Driver navigation structure such as:
+- DriverHome
+- DriverShift
+- DriverQueue
+- DriverTrips
+- DriverNotifications
+- DriverProfile
+
+================================
+OUTPUT
+================================
+
+Show me:
+- what files you created
+- what files you updated
+- how Driver navigation works
+- how Driver flow connects with the existing Rider app
+
+Do NOT just explain.
+Actually implement the Driver section in the Expo app.

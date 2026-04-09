@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Notifications | Moasla</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary": "#602100",
+                    "on-tertiary": "#ffffff",
+                    "surface-container-highest": "#e2e2ea",
+                    "tertiary-container": "#853100",
+                    "secondary": "#4f5e82",
+                    "tertiary-fixed": "#ffdbcd",
+                    "inverse-primary": "#b0c6ff",
+                    "background": "#faf8ff",
+                    "on-primary-fixed-variant": "#00429c",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "on-primary": "#ffffff",
+                    "outline": "#737783",
+                    "error-container": "#ffdad6",
+                    "on-secondary-container": "#4d5b7f",
+                    "on-secondary-fixed": "#0a1a3b",
+                    "primary-container": "#0d47a1",
+                    "surface-tint": "#2b5bb5",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "on-primary-container": "#a1bbff",
+                    "error": "#ba1a1a",
+                    "primary-fixed": "#d9e2ff",
+                    "surface-variant": "#e2e2ea",
+                    "outline-variant": "#c3c6d4",
+                    "inverse-on-surface": "#f0f0f8",
+                    "secondary-fixed": "#d9e2ff",
+                    "on-tertiary-fixed": "#360f00",
+                    "on-primary-fixed": "#001945",
+                    "primary": "#003178",
+                    "secondary-fixed-dim": "#b7c6f0",
+                    "on-surface-variant": "#434652",
+                    "on-surface": "#1a1b21",
+                    "surface-container-low": "#f3f3fb",
+                    "on-secondary": "#ffffff",
+                    "on-secondary-fixed-variant": "#384669",
+                    "primary-fixed-dim": "#b0c6ff",
+                    "surface-container-high": "#e8e7f0",
+                    "surface-container-lowest": "#ffffff",
+                    "on-tertiary-container": "#ffa781",
+                    "on-background": "#1a1b21",
+                    "on-error-container": "#93000a",
+                    "surface-container": "#ededf5",
+                    "inverse-surface": "#2e3036",
+                    "surface-dim": "#d9d9e1",
+                    "surface-bright": "#faf8ff",
+                    "on-error": "#ffffff",
+                    "surface": "#faf8ff",
+                    "secondary-container": "#c5d4fe"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "fontFamily": {
+                    "headline": ["Manrope"],
+                    "body": ["Manrope"],
+                    "label": ["Manrope"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Manrope', sans-serif; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface min-h-screen">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 bg-surface shadow-sm flex justify-between items-center px-6 h-16">
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-on-surface cursor-pointer p-2 hover:bg-blue-50 transition-transform duration-150 active:scale-95" data-icon="menu">menu</span>
+<h1 class="font-manrope text-xl font-bold text-blue-900 tracking-tight">Moasla | مواصله</h1>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center overflow-hidden">
+<img alt="Driver profile" class="w-full h-full object-cover" data-alt="Close up portrait of a professional middle-aged man with a friendly expression in a clean uniform, soft daylight photography" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAYeh_j31Oscg0CIN6PjqdHzq5J_7rBx-U3kPQJQo_2ZpgCFx3i_JFsMAiz7RY9PQgXy3LiQqXi5nKhtbLNKoCuxNeQSzN0szrbxnc9IQYiCo7LDSjpSGO0YAMwjlnHumLpN4OCq4hzxFTYw8gwRkf2I-fPxmyBGKfhTgTG5AcbFQFICKGTKgnQLGYAk1pQ5qTNO_Vup2wl2JywcpqFOvY5-moMFNx5oIabSrfnBH9rITv0lCG8cVOO7lLRa9041airNoRU5vONeV4"/>
+</div>
+</div>
+</header>
+<main class="pt-24 pb-32 px-4 max-w-2xl mx-auto">
+<!-- Page Header & Narrative -->
+<section class="mb-10 text-left">
+<h2 class="text-4xl font-extrabold text-on-surface tracking-tight mb-2">Notifications</h2>
+<p class="text-on-surface-variant font-medium">Manage your queue and trip alerts in real-time.</p>
+</section>
+<!-- Notification List: Asymmetric Editorial Layout -->
+<div class="space-y-6">
+<!-- Priority Alert: Queue Status -->
+<div class="bg-primary-container text-on-primary-container p-6 rounded-3xl shadow-lg relative overflow-hidden group">
+<div class="absolute right-0 top-0 opacity-10 scale-150 rotate-12 group-hover:rotate-0 transition-transform duration-500">
+<span class="material-symbols-outlined text-[120px]" data-icon="format_list_numbered">format_list_numbered</span>
+</div>
+<div class="flex justify-between items-start mb-4 relative z-10">
+<span class="bg-white/20 px-3 py-1 rounded-full text-xs font-bold tracking-widest uppercase">Immediate</span>
+<span class="text-sm font-medium opacity-80">2 min ago</span>
+</div>
+<div class="relative z-10">
+<h3 class="text-2xl font-bold mb-1">Queue Update | تحديث الدور</h3>
+<p class="text-lg opacity-90">Your turn in 5 mins at Station 4.</p>
+<p class="text-lg font-bold">دورك بعد ٥ دقائق في المحطة ٤.</p>
+</div>
+<div class="mt-6 flex gap-3 relative z-10">
+<button class="bg-white text-primary px-6 py-3 rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-transform">Confirm Status</button>
+</div>
+</div>
+<!-- Booking Notification Card -->
+<div class="bg-surface-container-lowest p-6 rounded-3xl transition-all duration-300 hover:bg-surface-bright group">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-2xl bg-secondary-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" data-icon="route">route</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-1">
+<h4 class="text-on-surface font-bold text-lg">New Trip Request | طلب رحلة جديد</h4>
+<span class="text-on-surface-variant text-xs font-medium">15 min ago</span>
+</div>
+<p class="text-on-surface-variant text-sm mb-4">Route: Downtown to Airport. 4 passengers waiting.</p>
+<div class="flex gap-2">
+<span class="bg-tertiary-fixed text-on-tertiary-fixed px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase">High Demand</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Payment/Earnings Update -->
+<div class="bg-surface-container-low p-6 rounded-3xl border-l-4 border-tertiary">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-highest flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined" data-icon="payments" style="font-variation-settings: 'FILL' 1;">payments</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-1">
+<h4 class="text-on-surface font-bold text-lg">Earnings Update | تحديث الأرباح</h4>
+<span class="text-on-surface-variant text-xs font-medium">1h ago</span>
+</div>
+<p class="text-on-surface-variant text-sm">Shift earnings for today: 450 EGP processed successfully.</p>
+<p class="text-on-surface-variant text-sm font-semibold mt-1">تمت معالجة أرباح اليوم: ٤٥٠ جنيه بنجاح.</p>
+</div>
+</div>
+</div>
+<!-- System Notification -->
+<div class="bg-surface-container-lowest p-6 rounded-3xl transition-all duration-300 hover:bg-surface-bright">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-high flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined" data-icon="directions_bus">directions_bus</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start mb-1">
+<h4 class="text-on-surface font-bold text-lg">Vehicle Info | معلومات الحافلة</h4>
+<span class="text-on-surface-variant text-xs font-medium">3h ago</span>
+</div>
+<p class="text-on-surface-variant text-sm">Scheduled maintenance for Vehicle #4421 in 2 days.</p>
+<p class="text-on-surface-variant text-sm font-semibold mt-1">موعد الصيانة الدورية للحافلة خلال يومين.</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Visible on Mobile) -->
+<nav class="md:hidden fixed bottom-0 w-full z-50 flex justify-around items-center px-4 pb-4 pt-2 bg-white/80 backdrop-blur-xl shadow-[0_-4px_30px_rgba(0,0,0,0.05)] rounded-t-3xl">
+<a class="flex flex-col items-center justify-center text-slate-500 px-5 py-2 transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-manrope text-[10px] uppercase tracking-widest mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-500 px-5 py-2 transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined" data-icon="route">route</span>
+<span class="font-manrope text-[10px] uppercase tracking-widest mt-1">Trips</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-500 px-5 py-2 transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-manrope text-[10px] uppercase tracking-widest mt-1">Earnings</span>
+</a>
+<!-- Notifications logic: Since it's a sub-page, we mark Profile or nothing as active, but typically Notifications sits under Profile or as a badge -->
+<a class="flex flex-col items-center justify-center text-slate-500 px-5 py-2 transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+<span class="font-manrope text-[10px] uppercase tracking-widest mt-1">Profile</span>
+</a>
+</nav>
+<!-- Floating Filter Button (Contextual) -->
+<div class="fixed bottom-24 right-6 z-40">
+<button class="w-14 h-14 bg-gradient-to-br from-primary to-primary-container text-white rounded-2xl shadow-xl flex items-center justify-center hover:scale-110 active:scale-90 transition-all duration-200">
+<span class="material-symbols-outlined" data-icon="filter_list">filter_list</span>
+</button>
+</div>
+</body></html>
