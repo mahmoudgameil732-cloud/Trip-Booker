@@ -5,6 +5,7 @@ import tripsRouter from "./trips";
 import bookingsRouter from "./bookings";
 import queueRouter from "./queue";
 import notificationsRouter from "./notifications";
+import adminRouter from "./admin";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use("/trips", tripsRouter);
 router.use("/bookings", bookingsRouter);
 router.use("/queue", queueRouter);
 router.use("/notifications", notificationsRouter);
+router.use("/admin", adminRouter);
 
 export default router;
