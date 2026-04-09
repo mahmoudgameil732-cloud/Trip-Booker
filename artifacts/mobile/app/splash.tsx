@@ -55,7 +55,7 @@ export default function SplashScreen() {
         {/* CTA Buttons */}
         <View style={styles.actions}>
           <Pressable
-            onPress={() => router.push("/role-select")}
+            onPress={() => router.push("/signup")}
             style={({ pressed }) => [
               styles.primaryBtn,
               { backgroundColor: "#fff", opacity: pressed ? 0.9 : 1 },

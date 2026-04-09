@@ -58,7 +58,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoading || !firstLaunchChecked) return;
 
-    const authScreens = new Set(["login", "signup", "splash", "role-select"]);
+    const publicAuthScreens = new Set(["login", "signup", "splash"]);
     const driverScreens = new Set([
       "driver-splash",
       "driver-login",
@@ -74,16 +74,25 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     const seg = segments[0] as string | undefined;
     const inDriverScreen = driverScreens.has(seg ?? "");
-    const inAuthScreen = authScreens.has(seg ?? "");
-    const inProtectedRiderScreen = !inAuthScreen && !inDriverScreen && seg !== undefined;
+    const inPublicAuthScreen = publicAuthScreens.has(seg ?? "");
+    const inRoleSelectScreen = seg === "role-select";
+    const inProtectedRiderScreen =
+      !inPublicAuthScreen && !inRoleSelectScreen && !inDriverScreen && seg !== undefined;
 
     if (inDriverScreen) return;
 
-    if (seg === "role-select") return;
+    if (inRoleSelectScreen) {
+      if (!user) {
+        router.replace("/login");
+      }
+      return;
+    }
 
     if (!user && inProtectedRiderScreen) {
       router.replace(isFirstLaunch ? "/splash" : "/login");
-    } else if (user && inAuthScreen) {
+    } else if (user && !user.roleConfirmed && !inPublicAuthScreen) {
+      router.replace("/role-select");
+    } else if (user && user.roleConfirmed && inPublicAuthScreen) {
       if (user.role === "driver") {
         router.replace("/(driver-tabs)/");
       } else {

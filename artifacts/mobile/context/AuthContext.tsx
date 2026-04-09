@@ -10,6 +10,7 @@ export interface User {
   email: string | null;
   phone: string;
   role: UserRole;
+  roleConfirmed: boolean;
   avatar?: string;
 }
 
@@ -32,6 +33,17 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 const USER_KEY = "@muasla_user_v2";
 
+function buildUser(apiUser: ApiUser, roleConfirmed: boolean): User {
+  return {
+    id: apiUser.id,
+    name: apiUser.name,
+    email: apiUser.email,
+    phone: apiUser.phone,
+    role: apiUser.role,
+    roleConfirmed,
+  };
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,7 +51,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(USER_KEY).then((val) => {
       if (val) {
-        try { setUser(JSON.parse(val)); } catch { setUser(null); }
+        try {
+          const parsed = JSON.parse(val);
+          if (parsed.roleConfirmed === undefined) {
+            parsed.roleConfirmed = true;
+          }
+          setUser(parsed);
+        } catch { setUser(null); }
       }
       setIsLoading(false);
     });
@@ -47,13 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (phone: string, password: string): Promise<UserRole> => {
     const { user: apiUser } = await api.auth.login({ phone, password });
-    const u: User = {
-      id: apiUser.id,
-      name: apiUser.name,
-      email: apiUser.email,
-      phone: apiUser.phone,
-      role: apiUser.role,
-    };
+    const u = buildUser(apiUser, true);
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(u));
     setUser(u);
     return apiUser.role;
@@ -67,13 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role: UserRole = "rider"
   ): Promise<UserRole> => {
     const { user: apiUser } = await api.auth.signup({ name, email, phone, password, role });
-    const u: User = {
-      id: apiUser.id,
-      name: apiUser.name,
-      email: apiUser.email,
-      phone: apiUser.phone,
-      role: apiUser.role,
-    };
+    const u = buildUser(apiUser, false);
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(u));
     setUser(u);
     return apiUser.role;
@@ -93,8 +99,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateRole = useCallback(async (role: UserRole) => {
     if (!user) return;
-    const { user: apiUser } = await api.auth.updateRole({ userId: user.id, role });
-    const updated: User = { ...user, role: apiUser.role };
+    const { user: apiUser } = await api.auth.updateRole({
+      userId: user.id,
+      phone: user.phone,
+      role,
+    });
+    const updated = buildUser(apiUser, true);
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(updated));
     setUser(updated);
   }, [user]);

@@ -58,12 +58,22 @@ router.post("/signup", async (req, res) => {
 
 router.patch("/role", async (req, res) => {
   try {
-    const { userId, role, vehicleType, station, shift } = req.body;
-    if (!userId || !role) {
-      return res.status(400).json({ error: "userId and role are required" });
+    const { userId, phone, role, vehicleType, station, shift } = req.body;
+    if (!userId || !phone || !role) {
+      return res.status(400).json({ error: "userId, phone, and role are required" });
     }
     if (role !== "rider" && role !== "driver") {
       return res.status(400).json({ error: "role must be 'rider' or 'driver'" });
+    }
+
+    const [verified] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1);
+
+    if (!verified || verified.phone !== phone) {
+      return res.status(403).json({ error: "Forbidden: identity verification failed" });
     }
 
     const [user] = await db

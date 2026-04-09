@@ -205,7 +205,7 @@ export default function LoginScreen() {
           <Text style={[styles.signupText, { color: colors.mutedForeground }]}>
             New to Moasla?
           </Text>
-          <Pressable onPress={() => router.push("/role-select")}>
+          <Pressable onPress={() => router.push("/signup")}>
             <Text style={[styles.signupLink, { color: colors.primary }]}> Create account</Text>
           </Pressable>
         </View>

@@ -98,6 +98,7 @@ export const api = {
 
     updateRole: (data: {
       userId: number;
+      phone: string;
       role: "rider" | "driver";
       vehicleType?: string;
       station?: string;
