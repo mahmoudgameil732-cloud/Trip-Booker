@@ -26,6 +26,7 @@ export interface ApiUser {
   phone: string;
   email: string | null;
   role: "rider" | "driver";
+  roleConfirmed: boolean;
 }
 
 export interface ApiDriver {
@@ -85,20 +86,19 @@ export const api = {
       station?: string;
       shift?: string;
     }) =>
-      request<{ user: ApiUser; driver: ApiDriver | null }>("/auth/signup", {
+      request<{ user: ApiUser; sessionToken: string; driver: ApiDriver | null }>("/auth/signup", {
         method: "POST",
         body: JSON.stringify(data),
       }),
 
     login: (data: { phone: string; password: string }) =>
-      request<{ user: ApiUser; driver: ApiDriver | null }>("/auth/login", {
+      request<{ user: ApiUser; sessionToken: string; driver: ApiDriver | null }>("/auth/login", {
         method: "POST",
         body: JSON.stringify(data),
       }),
 
     updateRole: (data: {
-      userId: number;
-      phone: string;
+      sessionToken: string;
       role: "rider" | "driver";
       vehicleType?: string;
       station?: string;
@@ -106,7 +106,8 @@ export const api = {
     }) =>
       request<{ user: ApiUser; driver: ApiDriver | null }>("/auth/role", {
         method: "PATCH",
-        body: JSON.stringify(data),
+        headers: { Authorization: `Bearer ${data.sessionToken}` },
+        body: JSON.stringify({ role: data.role, vehicleType: data.vehicleType, station: data.station, shift: data.shift }),
       }),
   },
 
