@@ -29,7 +29,7 @@ export default function LiveTrackingScreen() {
   const booking = getBooking(bookingId ?? "");
   const [eta, setEta] = useState(87);
   const [progress, setProgress] = useState(38);
-  const intervalRef = useRef<ReturnType<typeof setInterval>>();
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 

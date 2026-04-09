@@ -1,6 +1,7 @@
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React from "react";
+import type { ComponentProps } from "react";
 import {
   Platform,
   Pressable,
@@ -13,26 +14,72 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppNotification, useNotifications } from "@/context/NotificationContext";
 import { useColors } from "@/hooks/useColors";
+import type { AppColors } from "@/types/colors";
 
 const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 0;
+
+type FeatherIconName = ComponentProps<typeof Feather>["name"];
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
   if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-function NotificationIcon({ type, colors }: { type: AppNotification["type"]; colors: any }) {
+function getGroupLabel(iso: string): string {
+  const now = new Date();
+  const date = new Date(iso);
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterdayStart = new Date(todayStart.getTime() - 86400000);
+
+  if (date >= todayStart) return "Today";
+  if (date >= yesterdayStart) return "Yesterday";
+
+  const weekAgo = new Date(todayStart.getTime() - 7 * 86400000);
+  if (date >= weekAgo) return "This Week";
+
+  return "Earlier";
+}
+
+function NotificationIcon({
+  type,
+  colors,
+}: {
+  type: AppNotification["type"];
+  colors: AppColors;
+}) {
   if (type === "booking")
-    return <Feather name="check-circle" size={20} color={colors.success} />;
+    return <Feather name={"check-circle" as FeatherIconName} size={20} color={colors.success} />;
   if (type === "promo")
     return <MaterialIcons name="local-offer" size={20} color={colors.warning} />;
   if (type === "trip")
     return <MaterialIcons name="directions-bus" size={20} color={colors.primary} />;
-  return <Feather name="info" size={20} color={colors.mutedForeground} />;
+  return <Feather name={"info" as FeatherIconName} size={20} color={colors.mutedForeground} />;
+}
+
+interface GroupedNotifs {
+  label: string;
+  items: AppNotification[];
+}
+
+function groupNotifications(notifications: AppNotification[]): GroupedNotifs[] {
+  const ORDER = ["Today", "Yesterday", "This Week", "Earlier"];
+  const map: Record<string, AppNotification[]> = {};
+
+  for (const n of notifications) {
+    const label = getGroupLabel(n.createdAt);
+    if (!map[label]) map[label] = [];
+    map[label].push(n);
+  }
+
+  return ORDER.filter((label) => map[label]?.length > 0).map((label) => ({
+    label,
+    items: map[label],
+  }));
 }
 
 export default function NotificationsScreen() {
@@ -48,6 +95,8 @@ export default function NotificationsScreen() {
     await markAllRead();
   };
 
+  const groups = groupNotifications(notifications);
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
@@ -62,7 +111,14 @@ export default function NotificationsScreen() {
         ]}
       >
         <View style={styles.headerRow}>
-          <Text style={[styles.title, { color: colors.primary }]}>Notifications</Text>
+          <View style={styles.titleArea}>
+            <Text style={[styles.title, { color: colors.primary }]}>Notifications</Text>
+            {unreadCount > 0 && (
+              <View style={[styles.unreadBadge, { backgroundColor: colors.primary }]}>
+                <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
+              </View>
+            )}
+          </View>
           {unreadCount > 0 && (
             <Pressable onPress={handleMarkAll}>
               <Text style={[styles.markAll, { color: colors.primary }]}>
@@ -75,7 +131,7 @@ export default function NotificationsScreen() {
 
       {notifications.length === 0 ? (
         <View style={styles.empty}>
-          <Feather name="bell-off" size={48} color={colors.border} />
+          <Feather name={"bell-off" as FeatherIconName} size={48} color={colors.border} />
           <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No Notifications</Text>
           <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
             You're all caught up!
@@ -86,55 +142,64 @@ export default function NotificationsScreen() {
           contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 16 }]}
           showsVerticalScrollIndicator={false}
         >
-          {notifications.map((n) => (
-            <Pressable
-              key={n.id}
-              onPress={() => markRead(n.id)}
-              style={({ pressed }) => [
-                styles.notifCard,
-                {
-                  backgroundColor: n.read ? colors.card : colors.surfaceContainerLow,
-                  borderColor: n.read ? colors.border : colors.primaryContainer + "30",
-                  opacity: pressed ? 0.85 : 1,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.iconBg,
-                  {
-                    backgroundColor:
-                      n.type === "booking"
-                        ? colors.successContainer
-                        : n.type === "promo"
-                        ? colors.warningContainer
-                        : colors.secondaryContainer,
-                  },
-                ]}
-              >
-                <NotificationIcon type={n.type} colors={colors} />
-              </View>
+          {groups.map((group) => (
+            <View key={group.label} style={styles.group}>
+              <Text style={[styles.groupLabel, { color: colors.mutedForeground }]}>
+                {group.label}
+              </Text>
+              <View style={styles.groupItems}>
+                {group.items.map((n) => (
+                  <Pressable
+                    key={n.id}
+                    onPress={() => markRead(n.id)}
+                    style={({ pressed }) => [
+                      styles.notifCard,
+                      {
+                        backgroundColor: n.read ? colors.card : colors.surfaceContainerLow,
+                        borderColor: n.read ? colors.border : colors.primary + "30",
+                        opacity: pressed ? 0.85 : 1,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.iconBg,
+                        {
+                          backgroundColor:
+                            n.type === "booking"
+                              ? colors.successContainer
+                              : n.type === "promo"
+                              ? colors.warningContainer
+                              : colors.secondaryContainer,
+                        },
+                      ]}
+                    >
+                      <NotificationIcon type={n.type} colors={colors} />
+                    </View>
 
-              <View style={styles.notifBody}>
-                <View style={styles.notifHeader}>
-                  <Text style={[styles.notifTitle, { color: colors.foreground }]}>
-                    {n.title}
-                  </Text>
-                  {!n.read && (
-                    <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />
-                  )}
-                </View>
-                <Text
-                  style={[styles.notifMessage, { color: colors.mutedForeground }]}
-                  numberOfLines={2}
-                >
-                  {n.message}
-                </Text>
-                <Text style={[styles.notifTime, { color: colors.mutedForeground }]}>
-                  {timeAgo(n.createdAt)}
-                </Text>
+                    <View style={styles.notifBody}>
+                      <View style={styles.notifHeader}>
+                        <Text style={[styles.notifTitle, { color: colors.foreground }]}>
+                          {n.title}
+                        </Text>
+                        {!n.read && (
+                          <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />
+                        )}
+                      </View>
+                      <Text
+                        style={[styles.notifMessage, { color: colors.mutedForeground }]}
+                        numberOfLines={2}
+                      >
+                        {n.message}
+                      </Text>
+                      <Text style={[styles.notifTime, { color: colors.mutedForeground }]}>
+                        {timeAgo(n.createdAt)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
               </View>
-            </Pressable>
+            </View>
           ))}
         </ScrollView>
       )}
@@ -155,10 +220,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 8,
   },
+  titleArea: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
   title: {
     fontSize: 28,
     fontWeight: "800",
     letterSpacing: -0.5,
+  },
+  unreadBadge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+  },
+  unreadBadgeText: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "800",
   },
   markAll: {
     fontSize: 14,
@@ -182,7 +265,20 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: 16,
-    gap: 10,
+    gap: 20,
+  },
+  group: {
+    gap: 8,
+  },
+  groupLabel: {
+    fontSize: 12,
+    fontWeight: "800",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    paddingLeft: 4,
+  },
+  groupItems: {
+    gap: 8,
   },
   notifCard: {
     flexDirection: "row",

@@ -74,7 +74,7 @@ export default function RatingScreen() {
     await new Promise((r) => setTimeout(r, 1000));
     setSubmitting(false);
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.replace("/(tabs)/bookings");
+    router.replace("/bookings");
   };
 
   const ratingLabel =

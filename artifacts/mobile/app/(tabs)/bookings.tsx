@@ -15,8 +15,15 @@ import { BookingCard } from "@/components/BookingCard";
 import { useBookings } from "@/context/BookingContext";
 import { useColors } from "@/hooks/useColors";
 
-const TABS = ["upcoming", "completed", "cancelled"] as const;
+const TABS = ["active", "upcoming", "completed", "cancelled"] as const;
 type TabType = typeof TABS[number];
+
+const TAB_LABELS: Record<TabType, string> = {
+  active: "Active",
+  upcoming: "Upcoming",
+  completed: "Completed",
+  cancelled: "Cancelled",
+};
 
 const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 0;
 
@@ -24,18 +31,12 @@ export default function BookingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { bookings } = useBookings();
-  const [activeTab, setActiveTab] = useState<TabType>("upcoming");
+  const [activeTab, setActiveTab] = useState<TabType>("active");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = TAB_BAR_HEIGHT + (Platform.OS === "web" ? 0 : insets.bottom || 34);
 
   const filtered = bookings.filter((b) => b.status === activeTab);
-
-  const tabLabel = (t: TabType) => {
-    if (t === "upcoming") return "Upcoming";
-    if (t === "completed") return "Completed";
-    return "Cancelled";
-  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -71,7 +72,7 @@ export default function BookingsScreen() {
                   { color: activeTab === t ? "#fff" : colors.mutedForeground },
                 ]}
               >
-                {tabLabel(t)}
+                {TAB_LABELS[t]}
               </Text>
               {bookings.filter((b) => b.status === t).length > 0 && (
                 <View
@@ -101,15 +102,15 @@ export default function BookingsScreen() {
       {filtered.length === 0 ? (
         <View style={styles.empty}>
           <Feather name="inbox" size={48} color={colors.border} />
-          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No {tabLabel(activeTab)} Bookings</Text>
+          <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No {TAB_LABELS[activeTab]} Bookings</Text>
           <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-            {activeTab === "upcoming"
+            {activeTab === "active" || activeTab === "upcoming"
               ? "Search for trips and book your next journey."
-              : `Your ${tabLabel(activeTab).toLowerCase()} bookings will appear here.`}
+              : `Your ${TAB_LABELS[activeTab].toLowerCase()} bookings will appear here.`}
           </Text>
-          {activeTab === "upcoming" && (
+          {(activeTab === "active" || activeTab === "upcoming") && (
             <Pressable
-              onPress={() => router.push("/(tabs)/")}
+              onPress={() => router.push("/")}
               style={[styles.emptyBtn, { backgroundColor: colors.primary }]}
             >
               <Text style={styles.emptyBtnText}>Search Trips</Text>

@@ -41,7 +41,7 @@ export default function LoginScreen() {
     try {
       await login(identifier, password);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace("/(tabs)/");
+      router.replace("/");
     } catch {
       setError("Invalid credentials. Please try again.");
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);

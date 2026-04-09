@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+import type { AppColors } from "@/types/colors";
 import { MOCK_TRIPS } from "@/data/mockTrips";
 import { Trip } from "@/context/BookingContext";
 
@@ -41,7 +42,7 @@ function SeatItem({
   seat: ReturnType<typeof generateSeats>[0];
   selected: boolean;
   onPress: () => void;
-  colors: any;
+  colors: AppColors;
 }) {
   return (
     <Pressable
@@ -106,13 +107,11 @@ export default function BookingDetailsScreen() {
   const canProceed = selectedSeats.length === numPassengers;
 
   const handleProceed = () => {
-    if (!canProceed) return;
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push({
-      pathname: "/payment",
+      pathname: "/seat-selection",
       params: {
         tripId: trip.id,
-        seats: selectedSeats.join(","),
         passengers: String(numPassengers),
       },
     });

@@ -47,7 +47,7 @@ export default function SignupScreen() {
     try {
       await signup(name, email, phone, password);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace("/(tabs)/");
+      router.replace("/");
     } catch {
       setError("Could not create account. Please try again.");
     } finally {

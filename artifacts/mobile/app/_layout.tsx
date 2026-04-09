@@ -31,12 +31,15 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoading) return;
     const inAuthGroup = segments[0] === "(tabs)";
-    const inPublicScreen = segments[0] === "login" || segments[0] === "signup";
+    const inPublicScreen =
+      segments[0] === "login" ||
+      segments[0] === "signup" ||
+      segments[0] === "splash";
 
     if (!user && inAuthGroup) {
-      router.replace("/login");
+      router.replace("/splash");
     } else if (user && inPublicScreen) {
-      router.replace("/(tabs)/");
+      router.replace("/");
     }
   }, [user, isLoading, segments]);
 
@@ -59,6 +62,8 @@ function RootLayoutNav() {
       <Stack.Screen name="live-tracking" options={{ headerShown: false }} />
       <Stack.Screen name="booking-detail" options={{ headerShown: false }} />
       <Stack.Screen name="rating" options={{ headerShown: false }} />
+      <Stack.Screen name="splash" options={{ headerShown: false }} />
+      <Stack.Screen name="seat-selection" options={{ headerShown: false }} />
     </Stack>
   );
 }

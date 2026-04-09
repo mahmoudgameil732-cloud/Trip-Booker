@@ -160,7 +160,7 @@ export default function BookingConfirmationScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => router.replace("/(tabs)/")}
+            onPress={() => router.replace("/")}
             style={({ pressed }) => [styles.ghostBtn, { opacity: pressed ? 0.7 : 1 }]}
           >
             <Text style={[styles.ghostBtnText, { color: colors.mutedForeground }]}>

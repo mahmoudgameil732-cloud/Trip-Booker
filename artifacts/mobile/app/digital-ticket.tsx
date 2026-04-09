@@ -12,9 +12,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+import type { AppColors } from "@/types/colors";
 import { useBookings } from "@/context/BookingContext";
 
-function TicketRow({ label, value, colors }: { label: string; value: string; colors: any }) {
+function TicketRow({ label, value, colors }: { label: string; value: string; colors: AppColors }) {
   return (
     <View style={styles.ticketRow}>
       <Text style={[styles.ticketLabel, { color: colors.mutedForeground }]}>{label}</Text>
@@ -171,7 +172,7 @@ export default function DigitalTicketScreen() {
         </Pressable>
 
         <Pressable
-          onPress={() => router.replace("/(tabs)/bookings")}
+          onPress={() => router.replace("/bookings")}
           style={({ pressed }) => [styles.ghostBtn, { opacity: pressed ? 0.7 : 1 }]}
         >
           <Text style={[styles.ghostBtnText, { color: colors.mutedForeground }]}>

@@ -96,7 +96,7 @@ export default function HomeScreen() {
         <View style={styles.headerRight}>
           <Text style={[styles.brandText, { color: colors.primary }]}>مواصلة</Text>
           <Pressable
-            onPress={() => router.push("/(tabs)/notifications")}
+            onPress={() => router.push("/notifications")}
             style={[styles.notifBtn, { backgroundColor: colors.surfaceContainerLow }]}
           >
             <Feather name="bell" size={20} color={colors.primary} />

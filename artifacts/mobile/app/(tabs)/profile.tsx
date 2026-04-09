@@ -1,4 +1,5 @@
-import { Feather, MaterialIcons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
+import type { ComponentProps } from "react";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React from "react";
@@ -16,8 +17,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useBookings } from "@/context/BookingContext";
 import { useColors } from "@/hooks/useColors";
+import type { AppColors } from "@/types/colors";
 
 const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 0;
+
+type FeatherIconName = ComponentProps<typeof Feather>["name"];
 
 function MenuItem({
   icon,
@@ -27,12 +31,12 @@ function MenuItem({
   danger,
   colors,
 }: {
-  icon: string;
+  icon: FeatherIconName;
   label: string;
   subtitle?: string;
   onPress: () => void;
   danger?: boolean;
-  colors: any;
+  colors: AppColors;
 }) {
   return (
     <Pressable
@@ -49,7 +53,7 @@ function MenuItem({
         ]}
       >
         <Feather
-          name={icon as any}
+          name={icon}
           size={18}
           color={danger ? colors.destructive : colors.primary}
         />
@@ -175,7 +179,7 @@ export default function ProfileScreen() {
             icon="bell"
             label="Notifications"
             subtitle="Push alerts and emails"
-            onPress={() => router.push("/(tabs)/notifications")}
+            onPress={() => router.push("/notifications")}
             colors={colors}
           />
         </View>
