@@ -41,7 +41,7 @@ export default function DriverLoginScreen() {
     const ok = await login(phone, password);
     setLoading(false);
     if (ok) {
-      router.replace("/(driver-tabs)/");
+      router.replace("/(driver-tabs)/" as "/");
     } else {
       setError("Invalid credentials. Please try again.");
     }

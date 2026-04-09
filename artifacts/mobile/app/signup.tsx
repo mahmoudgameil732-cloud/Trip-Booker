@@ -46,7 +46,7 @@ export default function SignupScreen() {
     setError("");
     setLoading(true);
     try {
-      await signup(name, email, phone, password, "rider");
+      await signup(name, email, phone, password);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace("/role-select");
     } catch (err: unknown) {

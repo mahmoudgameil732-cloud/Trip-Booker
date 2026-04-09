@@ -25,8 +25,7 @@ export interface ApiUser {
   name: string;
   phone: string;
   email: string | null;
-  role: "rider" | "driver";
-  roleConfirmed: boolean;
+  role: "rider" | "driver" | null;
 }
 
 export interface ApiDriver {
@@ -81,10 +80,6 @@ export const api = {
       phone: string;
       email?: string;
       password: string;
-      role: "rider" | "driver";
-      vehicleType?: string;
-      station?: string;
-      shift?: string;
     }) =>
       request<{ user: ApiUser; sessionToken: string; driver: ApiDriver | null }>("/auth/signup", {
         method: "POST",

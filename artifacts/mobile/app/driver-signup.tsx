@@ -59,7 +59,7 @@ export default function DriverSignupScreen() {
     router.replace("/driver-waiting");
   }
 
-  function VehicleOption({ type, label, icon }: { type: VehicleType; label: string; icon: "truck" | "car" }) {
+  function VehicleOption({ type, label, icon }: { type: VehicleType; label: string; icon: string }) {
     const active = vehicleType === type;
     return (
       <Pressable
@@ -72,7 +72,7 @@ export default function DriverSignupScreen() {
           },
         ]}
       >
-        <Feather name={icon} size={22} color={active ? "#fff" : colors.onSurfaceVariant} />
+        <Feather name={icon as "truck"} size={22} color={active ? "#fff" : colors.onSurfaceVariant} />
         <Text style={[styles.vehicleLabel, { color: active ? "#fff" : colors.onSurface }]}>{label}</Text>
         {active && <Feather name="check-circle" size={16} color="#fff" style={{ marginLeft: "auto" }} />}
       </Pressable>

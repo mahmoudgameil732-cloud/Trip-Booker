@@ -121,11 +121,15 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signup = useCallback(async (data: Partial<DriverProfile> & { password: string }) => {
-    const { user, driver: driverRecord } = await api.auth.signup({
+    const { user: createdUser, sessionToken } = await api.auth.signup({
       name: data.name ?? "",
       phone: data.phone ?? "",
       email: data.email,
       password: data.password,
+    });
+
+    const { user, driver: driverRecord } = await api.auth.updateRole({
+      sessionToken,
       role: "driver",
       vehicleType: data.vehicleType ?? "microbus",
       station: data.station ?? "Ramses Square Central",
@@ -133,11 +137,11 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
     });
 
     const profile: DriverProfile = {
-      id: String(user.id),
+      id: String(user.id ?? createdUser.id),
       dbId: driverRecord?.id,
-      name: user.name,
-      phone: user.phone,
-      email: user.email ?? "",
+      name: user.name ?? createdUser.name,
+      phone: user.phone ?? createdUser.phone,
+      email: (user.email ?? createdUser.email) ?? "",
       country: data.country ?? "Egypt",
       station: driverRecord?.station ?? data.station ?? "Ramses Square Central",
       vehicleType: (driverRecord?.vehicleType ?? data.vehicleType ?? "microbus") as VehicleType,

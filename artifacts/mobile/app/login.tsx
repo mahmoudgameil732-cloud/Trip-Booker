@@ -41,8 +41,10 @@ export default function LoginScreen() {
     try {
       const role = await login(identifier, password);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      if (role === "driver") {
-        router.replace("/(driver-tabs)/");
+      if (!role) {
+        router.replace("/role-select");
+      } else if (role === "driver") {
+        router.replace("/(driver-tabs)/" as "/");
       } else {
         router.replace("/");
       }

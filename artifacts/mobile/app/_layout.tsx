@@ -90,11 +90,11 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     if (!user && inProtectedRiderScreen) {
       router.replace(isFirstLaunch ? "/splash" : "/login");
-    } else if (user && !user.roleConfirmed && !inPublicAuthScreen) {
+    } else if (user && !user.role && !inPublicAuthScreen) {
       router.replace("/role-select");
-    } else if (user && user.roleConfirmed && inPublicAuthScreen) {
+    } else if (user && user.role && inPublicAuthScreen) {
       if (user.role === "driver") {
-        router.replace("/(driver-tabs)/");
+        router.replace("/(driver-tabs)/" as "/");
       } else {
         router.replace("/");
       }

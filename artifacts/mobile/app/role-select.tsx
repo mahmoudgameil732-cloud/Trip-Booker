@@ -34,7 +34,7 @@ export default function RoleSelectScreen() {
     try {
       await updateRole(selected);
       if (selected === "driver") {
-        router.replace("/driver-waiting");
+        router.replace("/(driver-tabs)/" as "/");
       } else {
         router.replace("/");
       }

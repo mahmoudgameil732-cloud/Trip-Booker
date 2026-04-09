@@ -25,8 +25,7 @@ export const usersTable = pgTable("users", {
   phone: text("phone").notNull().unique(),
   email: text("email"),
   passwordHash: text("password_hash").notNull(),
-  role: userRoleEnum("role").notNull().default("rider"),
-  roleConfirmed: boolean("role_confirmed").notNull().default(false),
+  role: userRoleEnum("role"),
   sessionToken: text("session_token"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

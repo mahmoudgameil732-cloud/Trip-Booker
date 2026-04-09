@@ -12,8 +12,7 @@ function buildPublicUser(user: typeof usersTable.$inferSelect) {
     name: user.name,
     phone: user.phone,
     email: user.email,
-    role: user.role,
-    roleConfirmed: user.roleConfirmed,
+    role: user.role ?? null,
   };
 }
 
@@ -30,9 +29,9 @@ async function getUserByToken(authHeader: string | undefined) {
 
 router.post("/signup", async (req, res) => {
   try {
-    const { name, phone, email, password, role, vehicleType, station, shift } = req.body;
-    if (!name || !phone || !password || !role) {
-      return res.status(400).json({ error: "name, phone, password, and role are required" });
+    const { name, phone, email, password } = req.body;
+    if (!name || !phone || !password) {
+      return res.status(400).json({ error: "name, phone, and password are required" });
     }
 
     const existing = await db.select().from(usersTable).where(eq(usersTable.phone, phone)).limit(1);
@@ -48,29 +47,13 @@ router.post("/signup", async (req, res) => {
       phone,
       email: email ?? null,
       passwordHash,
-      role,
-      roleConfirmed: false,
       sessionToken,
     }).returning();
-
-    let driverRecord = null;
-    if (role === "driver") {
-      const vNum = "#" + Math.floor(1000 + Math.random() * 8999);
-      const [driver] = await db.insert(driversTable).values({
-        userId: user.id,
-        vehicleType: vehicleType ?? "microbus",
-        vehicleNumber: vNum,
-        station: station ?? "Ramses Square Central",
-        shift: shift ?? "morning",
-        approved: false,
-      }).returning();
-      driverRecord = driver;
-    }
 
     return res.status(201).json({
       user: buildPublicUser(user),
       sessionToken,
-      driver: driverRecord,
+      driver: null,
     });
   } catch (err) {
     console.error(err);
@@ -92,7 +75,7 @@ router.patch("/role", async (req, res) => {
 
     const [updated] = await db
       .update(usersTable)
-      .set({ role, roleConfirmed: true })
+      .set({ role })
       .where(eq(usersTable.id, user.id))
       .returning();
 
