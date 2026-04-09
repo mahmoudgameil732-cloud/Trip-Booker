@@ -1,26 +1,35 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { api, type ApiUser } from "@/lib/api";
+
+export type UserRole = "rider" | "driver";
 
 export interface User {
-  id: string;
+  id: number;
   name: string;
-  email: string;
+  email: string | null;
   phone: string;
+  role: UserRole;
   avatar?: string;
 }
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  login: (identifier: string, password: string) => Promise<void>;
-  signup: (name: string, email: string, phone: string, password: string) => Promise<void>;
+  login: (phone: string, password: string) => Promise<UserRole>;
+  signup: (
+    name: string,
+    email: string,
+    phone: string,
+    password: string,
+    role?: UserRole
+  ) => Promise<UserRole>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
-
-const USER_KEY = "@muasla_user";
+const USER_KEY = "@muasla_user_v2";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -28,44 +37,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem(USER_KEY).then((val) => {
-      if (val) setUser(JSON.parse(val));
+      if (val) {
+        try { setUser(JSON.parse(val)); } catch { setUser(null); }
+      }
       setIsLoading(false);
     });
   }, []);
 
-  const login = async (identifier: string, _password: string) => {
-    const newUser: User = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      name: "Ahmed K.",
-      email: identifier.includes("@") ? identifier : `${identifier}@example.com`,
-      phone: identifier.includes("@") ? "+20100000000" : identifier,
+  const login = useCallback(async (phone: string, password: string): Promise<UserRole> => {
+    const { user: apiUser } = await api.auth.login({ phone, password });
+    const u: User = {
+      id: apiUser.id,
+      name: apiUser.name,
+      email: apiUser.email,
+      phone: apiUser.phone,
+      role: apiUser.role,
     };
-    await AsyncStorage.setItem(USER_KEY, JSON.stringify(newUser));
-    setUser(newUser);
-  };
+    await AsyncStorage.setItem(USER_KEY, JSON.stringify(u));
+    setUser(u);
+    return apiUser.role;
+  }, []);
 
-  const signup = async (name: string, email: string, phone: string, _password: string) => {
-    const newUser: User = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      name,
-      email,
-      phone,
+  const signup = useCallback(async (
+    name: string,
+    email: string,
+    phone: string,
+    password: string,
+    role: UserRole = "rider"
+  ): Promise<UserRole> => {
+    const { user: apiUser } = await api.auth.signup({ name, email, phone, password, role });
+    const u: User = {
+      id: apiUser.id,
+      name: apiUser.name,
+      email: apiUser.email,
+      phone: apiUser.phone,
+      role: apiUser.role,
     };
-    await AsyncStorage.setItem(USER_KEY, JSON.stringify(newUser));
-    setUser(newUser);
-  };
+    await AsyncStorage.setItem(USER_KEY, JSON.stringify(u));
+    setUser(u);
+    return apiUser.role;
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     await AsyncStorage.removeItem(USER_KEY);
     setUser(null);
-  };
+  }, []);
 
-  const updateUser = async (updates: Partial<User>) => {
+  const updateUser = useCallback(async (updates: Partial<User>) => {
     if (!user) return;
     const updated = { ...user, ...updates };
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(updated));
     setUser(updated);
-  };
+  }, [user]);
 
   return (
     <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUser }}>

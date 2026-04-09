@@ -1,0 +1,153 @@
+const API_PORT = 8080;
+
+function getBaseUrl() {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  if (!domain) return `http://localhost:${API_PORT}/api`;
+  if (domain.includes("localhost") || domain.includes("127.0.0.1")) {
+    return `http://localhost:${API_PORT}/api`;
+  }
+  return `https://${domain}:${API_PORT}/api`;
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const url = `${getBaseUrl()}${path}`;
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
+    ...options,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? `Request failed: ${res.status}`);
+  return data as T;
+}
+
+export interface ApiUser {
+  id: number;
+  name: string;
+  phone: string;
+  email: string | null;
+  role: "rider" | "driver";
+}
+
+export interface ApiDriver {
+  id: number;
+  userId: number;
+  vehicleType: "microbus" | "car";
+  vehicleNumber: string;
+  station: string;
+  shift: "morning" | "afternoon" | "night";
+  approved: boolean;
+  rating: string | null;
+  totalTrips: number;
+}
+
+export interface ApiTrip {
+  id: number;
+  departureTime: string;
+  status: string;
+  totalSeats: number;
+  routeId: number;
+  routeName: string;
+  fromCity: string;
+  toCity: string;
+  price: number;
+  durationMinutes: number;
+  driverName: string | null;
+  bookedSeats: number;
+  availableSeats: number;
+}
+
+export interface ApiBooking {
+  id: number;
+  seats: number;
+  seatNumbers: string;
+  totalPrice: number;
+  status: string;
+  createdAt: string;
+  tripId: number;
+  departureTime: string;
+  tripStatus: string;
+  routeName: string;
+  fromCity: string;
+  toCity: string;
+  price: number;
+  durationMinutes: number;
+}
+
+export const api = {
+  auth: {
+    signup: (data: {
+      name: string;
+      phone: string;
+      email?: string;
+      password: string;
+      role: "rider" | "driver";
+      vehicleType?: string;
+      station?: string;
+      shift?: string;
+    }) =>
+      request<{ user: ApiUser; driver: ApiDriver | null }>("/auth/signup", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+
+    login: (data: { phone: string; password: string }) =>
+      request<{ user: ApiUser; driver: ApiDriver | null }>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+  },
+
+  trips: {
+    search: (from?: string, to?: string) => {
+      const params = new URLSearchParams();
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
+      return request<ApiTrip[]>(`/trips?${params.toString()}`);
+    },
+    getById: (id: number) => request<ApiTrip & { takenSeatNums: number[]; bookings: unknown[] }>(`/trips/${id}`),
+    getDriverTrips: (driverId: number) => request<ApiTrip[]>(`/trips/driver/${driverId}`),
+  },
+
+  bookings: {
+    create: (data: {
+      riderId: number;
+      tripId: number;
+      seats: number;
+      seatNumbers: number[];
+      totalPrice: number;
+    }) =>
+      request<{ booking: ApiBooking }>("/bookings", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    getMy: (riderId: number) => request<ApiBooking[]>(`/bookings/my/${riderId}`),
+    cancel: (bookingId: number, riderId: number) =>
+      request<{ booking: ApiBooking }>(`/bookings/${bookingId}/cancel`, {
+        method: "PATCH",
+        body: JSON.stringify({ riderId }),
+      }),
+  },
+
+  queue: {
+    join: (driverId: number, station: string) =>
+      request<{ queue: unknown; totalDrivers: number }>("/queue/join", {
+        method: "POST",
+        body: JSON.stringify({ driverId, station }),
+      }),
+    updateStatus: (driverId: number, status: string) =>
+      request<{ queue: unknown }>(`/queue/${driverId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
+    leave: (driverId: number) =>
+      request<{ message: string }>(`/queue/${driverId}`, { method: "DELETE" }),
+  },
+
+  notifications: {
+    getAll: (userId: number) => request<unknown[]>(`/notifications/${userId}`),
+    markRead: (id: number) =>
+      request<{ success: boolean }>(`/notifications/${id}/read`, { method: "PATCH" }),
+    markAllRead: (userId: number) =>
+      request<{ success: boolean }>(`/notifications/read-all/${userId}`, { method: "PATCH" }),
+  },
+};

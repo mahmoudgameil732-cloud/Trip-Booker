@@ -1,0 +1,124 @@
+There are major issues in the current app that must be fixed immediately.
+
+1) DRIVER BUTTONS NOT WORKING
+- None of the buttons in the Driver screens are working
+- No navigation, no actions, no state changes
+
+FIX THIS:
+- All buttons must have real functionality
+- Add proper navigation between screens
+- Add onPress / handlers for every button
+- Make actions like:
+  - Start shift
+  - I have arrived
+  - Open queue
+  - View bookings
+  - End trip
+actually work
+
+================================
+2) MERGE RIDER + DRIVER INTO ONE SYSTEM
+================================
+
+Right now Rider and Driver are separated.
+
+I want ONE unified app system:
+
+- Same app
+- Same database
+- Same backend
+- Shared real-time data
+
+Behavior:
+- Rider booking should appear instantly in Driver app
+- Driver actions should reflect for Rider
+- Both connected to same data
+
+================================
+3) REAL DATABASE (NOT STATIC)
+================================
+
+Create and connect a real database.
+
+Minimum tables:
+
+- users
+  (id, name, phone, email, password, role)
+
+- riders
+  (user_id)
+
+- drivers
+  (user_id, vehicle_type, station, shift, approved)
+
+- routes
+  (id, name, from, to, price)
+
+- stations
+  (id, name, city)
+
+- trips
+  (id, route_id, driver_id, time, status)
+
+- bookings
+  (id, rider_id, trip_id, seats, status)
+
+- queue
+  (id, driver_id, station_id, position, status)
+
+- notifications
+  (id, user_id, message, type)
+
+================================
+4) ROLE SELECTION AT SIGNUP
+================================
+
+Update signup flow:
+
+When user creates account:
+- Let them choose:
+  - Rider
+  - Driver
+
+If Rider:
+- create rider record
+
+If Driver:
+- create driver record
+- set approved = false
+- show "Waiting for admin approval"
+
+================================
+5) CONNECT EVERYTHING
+================================
+
+- Rider booking → appears in driver bookings
+- Driver joins queue → visible to system
+- Admin (future) can control everything
+
+================================
+6) FIX APP FREEZE BUG
+================================
+
+There is a bug:
+- When logging in as Rider, app freezes
+
+Fix:
+- Debug login flow
+- Ensure navigation works after login
+- Handle errors properly
+- Prevent app crash or freeze
+
+================================
+7) OUTPUT
+================================
+
+Show me:
+- what buttons were fixed
+- how navigation was added
+- database structure
+- how Rider and Driver are now connected
+- what files were updated
+
+Do NOT explain only.
+Fix the issues and implement the real system.

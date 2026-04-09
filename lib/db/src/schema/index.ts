@@ -1,20 +1,112 @@
-// Export your models here. Add one export per file
-// export * from "./posts";
-//
-// Each model/table should ideally be split into different files.
-// Each model/table should define a Drizzle table, insert schema, and types:
-//
-//   import { pgTable, text, serial } from "drizzle-orm/pg-core";
-//   import { createInsertSchema } from "drizzle-zod";
-//   import { z } from "zod/v4";
-//
-//   export const postsTable = pgTable("posts", {
-//     id: serial("id").primaryKey(),
-//     title: text("title").notNull(),
-//   });
-//
-//   export const insertPostSchema = createInsertSchema(postsTable).omit({ id: true });
-//   export type InsertPost = z.infer<typeof insertPostSchema>;
-//   export type Post = typeof postsTable.$inferSelect;
+import {
+  pgTable,
+  serial,
+  text,
+  integer,
+  boolean,
+  numeric,
+  timestamp,
+  pgEnum,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
 
-export {}
+export const userRoleEnum = pgEnum("user_role", ["rider", "driver"]);
+export const vehicleTypeEnum = pgEnum("vehicle_type", ["microbus", "car"]);
+export const shiftEnum = pgEnum("shift_period", ["morning", "afternoon", "night"]);
+export const tripStatusEnum = pgEnum("trip_status", ["scheduled", "active", "completed", "cancelled"]);
+export const bookingStatusEnum = pgEnum("booking_status", ["pending", "confirmed", "cancelled", "completed"]);
+export const queueStatusEnum = pgEnum("queue_status", ["idle", "in_queue", "loading", "departed"]);
+export const notifTypeEnum = pgEnum("notif_type", ["queue", "booking", "payment", "system", "approval"]);
+
+export const usersTable = pgTable("users", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  phone: text("phone").notNull().unique(),
+  email: text("email"),
+  passwordHash: text("password_hash").notNull(),
+  role: userRoleEnum("role").notNull().default("rider"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const driversTable = pgTable("drivers", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => usersTable.id),
+  vehicleType: vehicleTypeEnum("vehicle_type").notNull().default("microbus"),
+  vehicleNumber: text("vehicle_number").notNull().default("#0000"),
+  station: text("station").notNull().default("Ramses Square Central"),
+  shift: shiftEnum("shift_period").notNull().default("morning"),
+  approved: boolean("approved").notNull().default(false),
+  rating: numeric("rating", { precision: 3, scale: 1 }).default("0"),
+  totalTrips: integer("total_trips").notNull().default(0),
+});
+
+export const stationsTable = pgTable("stations", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  city: text("city").notNull(),
+});
+
+export const routesTable = pgTable("routes", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  fromCity: text("from_city").notNull(),
+  toCity: text("to_city").notNull(),
+  price: integer("price").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+});
+
+export const tripsTable = pgTable("trips", {
+  id: serial("id").primaryKey(),
+  routeId: integer("route_id").notNull().references(() => routesTable.id),
+  driverId: integer("driver_id").references(() => driversTable.id),
+  departureTime: text("departure_time").notNull(),
+  status: tripStatusEnum("status").notNull().default("scheduled"),
+  totalSeats: integer("total_seats").notNull().default(14),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const bookingsTable = pgTable("bookings", {
+  id: serial("id").primaryKey(),
+  riderId: integer("rider_id").notNull().references(() => usersTable.id),
+  tripId: integer("trip_id").notNull().references(() => tripsTable.id),
+  seats: integer("seats").notNull().default(1),
+  seatNumbers: text("seat_numbers").notNull().default(""),
+  totalPrice: integer("total_price").notNull(),
+  status: bookingStatusEnum("status").notNull().default("confirmed"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const queueTable = pgTable("queue", {
+  id: serial("id").primaryKey(),
+  driverId: integer("driver_id").notNull().references(() => driversTable.id),
+  station: text("station").notNull(),
+  position: integer("position").notNull().default(0),
+  status: queueStatusEnum("status").notNull().default("in_queue"),
+  joinedAt: timestamp("joined_at").defaultNow().notNull(),
+});
+
+export const notificationsTable = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => usersTable.id),
+  title: text("title").notNull(),
+  titleAr: text("title_ar").notNull().default(""),
+  body: text("body").notNull(),
+  type: notifTypeEnum("type").notNull().default("system"),
+  read: boolean("read").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertUserSchema = createInsertSchema(usersTable).omit({ id: true, createdAt: true });
+export const insertBookingSchema = createInsertSchema(bookingsTable).omit({ id: true, createdAt: true });
+export const insertNotifSchema = createInsertSchema(notificationsTable).omit({ id: true, createdAt: true });
+
+export type User = typeof usersTable.$inferSelect;
+export type Driver = typeof driversTable.$inferSelect;
+export type Route = typeof routesTable.$inferSelect;
+export type Trip = typeof tripsTable.$inferSelect;
+export type Booking = typeof bookingsTable.$inferSelect;
+export type Queue = typeof queueTable.$inferSelect;
+export type Notification = typeof notificationsTable.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertBooking = z.infer<typeof insertBookingSchema>;

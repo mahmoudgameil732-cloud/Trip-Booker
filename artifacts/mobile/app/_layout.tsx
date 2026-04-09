@@ -57,10 +57,9 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isLoading || !firstLaunchChecked) return;
-    const publicScreens = new Set([
-      "login",
-      "signup",
-      "splash",
+
+    const riderAuthScreens = new Set(["login", "signup", "splash"]);
+    const driverScreens = new Set([
       "driver-login",
       "driver-signup",
       "driver-waiting",
@@ -71,12 +70,17 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       "driver-trip-active",
       "driver-end-trip",
     ]);
-    const inPublicScreen = publicScreens.has(segments[0] as string);
-    const inProtectedScreen = !inPublicScreen && segments[0] !== undefined;
 
-    if (!user && inProtectedScreen) {
+    const seg = segments[0] as string | undefined;
+    const inDriverScreen = driverScreens.has(seg ?? "");
+    const inRiderAuthScreen = riderAuthScreens.has(seg ?? "");
+    const inProtectedRiderScreen = !inRiderAuthScreen && !inDriverScreen && seg !== undefined;
+
+    if (inDriverScreen) return;
+
+    if (!user && inProtectedRiderScreen) {
       router.replace(isFirstLaunch ? "/splash" : "/login");
-    } else if (user && inPublicScreen) {
+    } else if (user && inRiderAuthScreen) {
       router.replace("/");
     }
   }, [user, isLoading, segments, firstLaunchChecked, isFirstLaunch]);

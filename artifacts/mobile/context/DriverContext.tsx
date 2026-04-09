@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { api } from "@/lib/api";
 
 export type VehicleType = "microbus" | "car";
 export type ShiftPeriod = "morning" | "afternoon" | "night";
@@ -9,6 +10,7 @@ export type TripStatus = "none" | "pre_departure" | "active" | "completed";
 
 export interface DriverProfile {
   id: string;
+  dbId?: number;
   name: string;
   phone: string;
   email: string;
@@ -67,34 +69,6 @@ const DEFAULT_QUEUE: QueueInfo = {
   estimatedWaitMinutes: 0,
 };
 
-const MOCK_DRIVER: DriverProfile = {
-  id: "driver_001",
-  name: "Ahmed Mansour",
-  phone: "+20 10 2345 6789",
-  email: "a.mansour@moasla.com",
-  country: "Egypt",
-  station: "Ramses Square Central",
-  vehicleType: "microbus",
-  vehicleNumber: "#4421",
-  shift: "morning",
-  approvalStatus: "approved",
-  rating: 4.9,
-  totalTrips: 1240,
-  joinedAt: "2023-01-15",
-};
-
-const MOCK_ACTIVE_TRIP: ActiveTrip = {
-  id: "trip_live_001",
-  route: "Cairo — Alexandria Express",
-  from: "Ramses Square Central",
-  to: "Alexandria Sidi Gaber",
-  departureTime: "10:30 AM",
-  totalSeats: 14,
-  bookedSeats: 9,
-  earnings: 0,
-  startedAt: null,
-};
-
 const DriverContext = createContext<DriverContextType | null>(null);
 
 export function DriverProvider({ children }: { children: React.ReactNode }) {
@@ -106,43 +80,75 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(DRIVER_STORAGE_KEY).then((raw) => {
       if (raw) {
-        try {
-          setDriver(JSON.parse(raw));
-        } catch {
-          setDriver(null);
-        }
+        try { setDriver(JSON.parse(raw)); } catch { setDriver(null); }
       }
       setIsLoading(false);
     });
   }, []);
 
-  const login = useCallback(async (phone: string, _password: string): Promise<boolean> => {
-    if (!phone.trim()) return false;
-    const profile = { ...MOCK_DRIVER, phone };
+  const saveDriver = async (profile: DriverProfile) => {
     await AsyncStorage.setItem(DRIVER_STORAGE_KEY, JSON.stringify(profile));
     setDriver(profile);
-    setActiveTrip({ ...MOCK_ACTIVE_TRIP });
-    return true;
+  };
+
+  const login = useCallback(async (phone: string, password: string): Promise<boolean> => {
+    if (!phone.trim() || !password.trim()) return false;
+    try {
+      const { user, driver: driverRecord } = await api.auth.login({ phone, password });
+      if (user.role !== "driver") return false;
+
+      const profile: DriverProfile = {
+        id: String(user.id),
+        dbId: driverRecord?.id,
+        name: user.name,
+        phone: user.phone,
+        email: user.email ?? "",
+        country: "Egypt",
+        station: driverRecord?.station ?? "Ramses Square Central",
+        vehicleType: (driverRecord?.vehicleType ?? "microbus") as VehicleType,
+        vehicleNumber: driverRecord?.vehicleNumber ?? "#0000",
+        shift: (driverRecord?.shift ?? "morning") as ShiftPeriod,
+        approvalStatus: driverRecord?.approved ? "approved" : "pending",
+        rating: parseFloat(driverRecord?.rating ?? "0") || 0,
+        totalTrips: driverRecord?.totalTrips ?? 0,
+        joinedAt: new Date().toISOString().split("T")[0],
+      };
+      await saveDriver(profile);
+      return true;
+    } catch {
+      return false;
+    }
   }, []);
 
   const signup = useCallback(async (data: Partial<DriverProfile> & { password: string }) => {
-    const profile: DriverProfile = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 6),
+    const { user, driver: driverRecord } = await api.auth.signup({
       name: data.name ?? "",
       phone: data.phone ?? "",
-      email: data.email ?? "",
-      country: data.country ?? "Egypt",
-      station: data.station ?? "Ramses Square Central",
+      email: data.email,
+      password: data.password,
+      role: "driver",
       vehicleType: data.vehicleType ?? "microbus",
-      vehicleNumber: "#" + Math.floor(1000 + Math.random() * 8999),
+      station: data.station ?? "Ramses Square Central",
       shift: data.shift ?? "morning",
+    });
+
+    const profile: DriverProfile = {
+      id: String(user.id),
+      dbId: driverRecord?.id,
+      name: user.name,
+      phone: user.phone,
+      email: user.email ?? "",
+      country: data.country ?? "Egypt",
+      station: driverRecord?.station ?? data.station ?? "Ramses Square Central",
+      vehicleType: (driverRecord?.vehicleType ?? data.vehicleType ?? "microbus") as VehicleType,
+      vehicleNumber: driverRecord?.vehicleNumber ?? "#0000",
+      shift: (driverRecord?.shift ?? data.shift ?? "morning") as ShiftPeriod,
       approvalStatus: "pending",
       rating: 0,
       totalTrips: 0,
       joinedAt: new Date().toISOString().split("T")[0],
     };
-    await AsyncStorage.setItem(DRIVER_STORAGE_KEY, JSON.stringify(profile));
-    setDriver(profile);
+    await saveDriver(profile);
   }, []);
 
   const logout = useCallback(async () => {
@@ -153,21 +159,53 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const joinQueue = useCallback(() => {
-    setQueue({ status: "in_queue", position: 5, totalDrivers: 18, estimatedWaitMinutes: 14 });
-  }, []);
+    if (driver?.dbId) {
+      api.queue.join(driver.dbId, driver.station).then((res) => {
+        setQueue({
+          status: "in_queue",
+          position: res.totalDrivers,
+          totalDrivers: res.totalDrivers,
+          estimatedWaitMinutes: res.totalDrivers * 3,
+        });
+      }).catch(() => {
+        setQueue({ status: "in_queue", position: 5, totalDrivers: 18, estimatedWaitMinutes: 14 });
+      });
+    } else {
+      setQueue({ status: "in_queue", position: 5, totalDrivers: 18, estimatedWaitMinutes: 14 });
+    }
+  }, [driver]);
 
   const leaveQueue = useCallback(() => {
+    if (driver?.dbId) {
+      api.queue.leave(driver.dbId).catch(() => {});
+    }
     setQueue(DEFAULT_QUEUE);
-  }, []);
+  }, [driver]);
 
   const markArrived = useCallback(() => {
+    if (driver?.dbId) {
+      api.queue.updateStatus(driver.dbId, "loading").catch(() => {});
+    }
     setQueue((q) => ({ ...q, status: "loading", position: 1, estimatedWaitMinutes: 2 }));
-  }, []);
+  }, [driver]);
 
   const startTrip = useCallback(() => {
-    setActiveTrip((t) => t ? { ...t, startedAt: new Date().toISOString() } : t);
+    if (driver?.dbId) {
+      api.queue.updateStatus(driver.dbId, "departed").catch(() => {});
+    }
+    setActiveTrip((t) => t ? { ...t, startedAt: new Date().toISOString() } : {
+      id: "trip_live_" + Date.now(),
+      route: "Cairo — Alexandria Express",
+      from: driver?.station ?? "Ramses Square Central",
+      to: "Alexandria Sidi Gaber",
+      departureTime: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      totalSeats: 14,
+      bookedSeats: 0,
+      earnings: 0,
+      startedAt: new Date().toISOString(),
+    });
     setQueue({ status: "departed", position: 0, totalDrivers: 18, estimatedWaitMinutes: 0 });
-  }, []);
+  }, [driver]);
 
   const endTrip = useCallback(() => {
     setActiveTrip(null);

@@ -46,11 +46,11 @@ export default function SignupScreen() {
     setError("");
     setLoading(true);
     try {
-      await signup(name, email, phone, password);
+      await signup(name, email, phone, password, "rider");
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace("/");
-    } catch {
-      setError("Could not create account. Please try again.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not create account. Please try again.";
+      setError(msg);
     } finally {
       setLoading(false);
     }
