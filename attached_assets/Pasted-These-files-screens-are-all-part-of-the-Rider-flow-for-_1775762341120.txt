@@ -1,0 +1,101 @@
+These files/screens are all part of the Rider flow for my app.
+
+App name:
+Muasla | مواصلة
+
+I want you to:
+
+1. Analyze all the Rider pages/files I already have
+2. Organize them in the correct order as one complete Rider journey
+3. Keep the same design style, colors, spacing, and visual identity
+4. Do NOT redesign everything from scratch unless necessary
+5. Turn these Rider pages into a real working Rider app flow
+
+IMPORTANT:
+- These pages all belong to the Rider only
+- Reuse the existing UI as much as possible
+- Keep the same look and feel
+- Connect the pages together with proper navigation and logic
+- Make the flow clean, simple, and professional
+
+================================
+GOAL
+================================
+
+Build a complete Rider application flow from the existing Rider pages.
+
+I want the Rider experience to be properly arranged in the correct order, such as:
+
+- Splash / Welcome
+- Login / Signup
+- Home
+- Route selection
+- From / To selection
+- Trip results
+- Booking details
+- Seat selection
+- Payment
+- Booking confirmation
+- Ticket
+- My bookings
+- Notifications
+- Profile
+- Live trip tracking (if included)
+
+If any Rider pages are missing, create the minimum needed screens to complete the flow.
+
+================================
+WHAT I WANT YOU TO DO
+================================
+
+1. Inspect all the Rider files/pages I provide
+2. Identify the purpose of each page
+3. Rename/reorganize them if needed
+4. Put them in the correct Rider flow order
+5. Connect them through proper navigation
+6. Add any missing buttons/actions needed to complete the Rider flow
+7. Keep everything consistent with the current design
+
+================================
+REAL APP REQUIREMENT
+================================
+
+Do not leave the Rider flow as static screens only.
+
+Make it a working Rider app flow with:
+- real navigation
+- real forms
+- real state flow
+- booking flow structure
+- ticket flow structure
+
+If database/backend already exists:
+- connect the Rider pages to it
+
+If database/backend is not connected yet:
+- prepare the Rider flow cleanly for backend integration
+
+================================
+DESIGN REQUIREMENT
+================================
+
+- Keep the same design system
+- Same UI style across all Rider screens
+- Arabic and English support if already present
+- Mobile-first
+- Clean and modern
+
+================================
+OUTPUT I WANT
+================================
+
+Show me:
+1. The correct Rider page order
+2. Which files belong to which Rider step
+3. What pages were renamed or reorganized
+4. What navigation flow was added
+5. What missing Rider pages were created
+6. How the final Rider app flow works from start to finish
+
+Do NOT just explain.
+Actually organize the Rider pages and build the Rider flow.
