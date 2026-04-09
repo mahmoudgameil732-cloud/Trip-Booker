@@ -26,6 +26,7 @@ export default function SignupScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState("Egypt");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -34,7 +35,7 @@ export default function SignupScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const handleSignup = async () => {
-    if (!name || !email || !phone || !password) {
+    if (!name || !email || !phone || !country || !password) {
       setError("Please fill in all fields.");
       return;
     }
@@ -136,6 +137,22 @@ export default function SignupScreen() {
                 keyboardType="phone-pad"
                 style={[styles.input, { color: colors.foreground }]}
                 testID="phone-input"
+              />
+            </View>
+          </View>
+
+          {/* Country */}
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.secondary }]}>Country</Text>
+            <View style={[styles.inputRow, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}>
+              <Feather name="globe" size={18} color={colors.mutedForeground} />
+              <TextInput
+                value={country}
+                onChangeText={setCountry}
+                placeholder="Your country"
+                placeholderTextColor={colors.mutedForeground}
+                style={[styles.input, { color: colors.foreground }]}
+                testID="country-input"
               />
             </View>
           </View>

@@ -9,6 +9,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -43,7 +44,24 @@ export default function PaymentScreen() {
   const total = trip.price * numPassengers;
 
   const [selectedMethod, setSelectedMethod] = useState("card");
+  const [promoCode, setPromoCode] = useState("");
+  const [promoApplied, setPromoApplied] = useState(false);
+  const [promoError, setPromoError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const VALID_PROMO = "WEEKEND20";
+  const discount = promoApplied ? Math.round((total + 5) * 0.2) : 0;
+  const finalTotal = total + 5 - discount;
+
+  const applyPromo = () => {
+    if (promoCode.trim().toUpperCase() === VALID_PROMO) {
+      setPromoApplied(true);
+      setPromoError("");
+    } else {
+      setPromoError("Invalid promo code. Try WEEKEND20.");
+      setPromoApplied(false);
+    }
+  };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -60,7 +78,7 @@ export default function PaymentScreen() {
       trip,
       seats: selectedSeats,
       passengers: numPassengers,
-      totalPrice: total,
+      totalPrice: finalTotal,
       paymentMethod: selectedMethod,
       status: "upcoming",
       bookedAt: new Date().toISOString(),
@@ -141,12 +159,54 @@ export default function PaymentScreen() {
 
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
+          {promoApplied && (
+            <View style={styles.lineItem}>
+              <Text style={[styles.lineLabel, { color: colors.success }]}>Promo (WEEKEND20)</Text>
+              <Text style={[styles.lineValue, { color: colors.success }]}>−EGP {discount}</Text>
+            </View>
+          )}
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
           <View style={styles.lineItem}>
             <Text style={[styles.totalLabel, { color: colors.foreground }]}>Total</Text>
             <Text style={[styles.totalValue, { color: colors.primary }]}>
-              EGP {total + 5}
+              EGP {finalTotal}
             </Text>
           </View>
+        </View>
+
+        {/* Promo Code */}
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Promo Code</Text>
+          <View style={styles.promoRow}>
+            <TextInput
+              value={promoCode}
+              onChangeText={(v) => { setPromoCode(v); setPromoError(""); setPromoApplied(false); }}
+              placeholder="Enter promo code"
+              placeholderTextColor={colors.mutedForeground}
+              autoCapitalize="characters"
+              style={[
+                styles.promoInput,
+                { backgroundColor: colors.surfaceContainerLow, borderColor: promoApplied ? colors.success : colors.border, color: colors.foreground },
+              ]}
+              testID="promo-input"
+            />
+            <Pressable
+              onPress={applyPromo}
+              style={[styles.promoBtn, { backgroundColor: colors.primary }]}
+              testID="apply-promo-btn"
+            >
+              <Text style={styles.promoBtnText}>Apply</Text>
+            </Pressable>
+          </View>
+          {promoError ? (
+            <Text style={[styles.promoMsg, { color: colors.destructive }]}>{promoError}</Text>
+          ) : promoApplied ? (
+            <Text style={[styles.promoMsg, { color: colors.success }]}>
+              🎉 20% discount applied!
+            </Text>
+          ) : null}
         </View>
 
         {/* Payment Methods */}
@@ -236,7 +296,7 @@ export default function PaymentScreen() {
       >
         <View>
           <Text style={[styles.payLabel, { color: colors.mutedForeground }]}>You pay</Text>
-          <Text style={[styles.payAmount, { color: colors.primary }]}>EGP {total + 5}</Text>
+          <Text style={[styles.payAmount, { color: colors.primary }]}>EGP {finalTotal}</Text>
         </View>
         <Pressable
           onPress={handlePay}
@@ -367,6 +427,35 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "500",
     flex: 1,
+  },
+  promoRow: {
+    flexDirection: "row",
+    gap: 10,
+    alignItems: "center",
+  },
+  promoInput: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    fontSize: 14,
+    fontWeight: "600",
+    letterSpacing: 1,
+  },
+  promoBtn: {
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  promoBtnText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  promoMsg: {
+    fontSize: 13,
+    fontWeight: "600",
   },
   bottomBar: {
     flexDirection: "row",

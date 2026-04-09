@@ -25,7 +25,7 @@ export interface Booking {
   passengers: number;
   totalPrice: number;
   paymentMethod: string;
-  status: "upcoming" | "completed" | "cancelled";
+  status: "active" | "upcoming" | "completed" | "cancelled";
   bookedAt: string;
   passengerName: string;
   passengerPhone: string;

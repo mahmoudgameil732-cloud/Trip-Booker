@@ -163,6 +163,38 @@ export default function LoginScreen() {
           </Pressable>
         </View>
 
+        {/* Social Divider */}
+        <View style={styles.divider}>
+          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+          <Text style={[styles.dividerText, { color: colors.mutedForeground }]}>or</Text>
+          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+        </View>
+
+        {/* Social Login */}
+        <View style={styles.socialBtns}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.socialBtn,
+              { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+            ]}
+            testID="google-login-btn"
+          >
+            <Text style={[styles.socialIcon, { color: "#EA4335" }]}>G</Text>
+            <Text style={[styles.socialLabel, { color: colors.foreground }]}>Continue with Google</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.socialBtn,
+              { backgroundColor: "#000", borderColor: "#000", opacity: pressed ? 0.8 : 1 },
+            ]}
+            testID="apple-login-btn"
+          >
+            <Feather name="smartphone" size={18} color="#fff" />
+            <Text style={[styles.socialLabel, { color: "#fff" }]}>Continue with Apple</Text>
+          </Pressable>
+        </View>
+
         {/* Sign Up Link */}
         <View style={styles.signupRow}>
           <Text style={[styles.signupText, { color: colors.mutedForeground }]}>
@@ -300,5 +332,43 @@ const styles = StyleSheet.create({
   signupLink: {
     fontSize: 14,
     fontWeight: "700",
+  },
+  divider: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    width: "100%",
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  dividerText: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  socialBtns: {
+    width: "100%",
+    gap: 10,
+  },
+  socialBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: 14,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    width: "100%",
+  },
+  socialIcon: {
+    fontSize: 18,
+    fontWeight: "800",
+    width: 20,
+    textAlign: "center",
+  },
+  socialLabel: {
+    fontSize: 15,
+    fontWeight: "600",
   },
 });

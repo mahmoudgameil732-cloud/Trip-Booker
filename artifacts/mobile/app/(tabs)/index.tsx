@@ -30,7 +30,36 @@ export default function HomeScreen() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [passengers, setPassengers] = useState(1);
+  const [travelDate, setTravelDate] = useState(new Date());
   const [activeType, setActiveType] = useState<"microbus" | "private">("microbus");
+
+  const RECENT_SEARCHES = [
+    { from: "Cairo", to: "Alexandria", date: "Yesterday" },
+    { from: "Cairo", to: "Aswan", date: "2 days ago" },
+  ];
+
+  const FAVOURITES = [
+    { from: "Cairo", to: "Alexandria" },
+    { from: "Giza", to: "Luxor" },
+  ];
+
+  const formatDate = (d: Date) => {
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    if (d.toDateString() === today.toDateString()) return "Today";
+    if (d.toDateString() === tomorrow.toDateString()) return "Tomorrow";
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  };
+
+  const shiftDate = (days: number) => {
+    if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setTravelDate((prev) => {
+      const d = new Date(prev);
+      d.setDate(d.getDate() + days);
+      return d;
+    });
+  };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = TAB_BAR_HEIGHT + (Platform.OS === "web" ? 0 : insets.bottom || 34);
@@ -226,6 +255,30 @@ export default function HomeScreen() {
             </View>
           </View>
 
+          {/* Date Picker Row */}
+          <View style={[styles.passRow, { backgroundColor: colors.surfaceContainerLow }]}>
+            <View style={styles.passLeft}>
+              <Feather name="calendar" size={18} color={colors.mutedForeground} />
+              <Text style={[styles.passText, { color: colors.foreground }]}>
+                {formatDate(travelDate)}
+              </Text>
+            </View>
+            <View style={styles.passControls}>
+              <Pressable
+                onPress={() => shiftDate(-1)}
+                style={[styles.passBtn, { backgroundColor: colors.card }]}
+              >
+                <Feather name="chevron-left" size={16} color={colors.primary} />
+              </Pressable>
+              <Pressable
+                onPress={() => shiftDate(1)}
+                style={[styles.passBtn, { backgroundColor: colors.card }]}
+              >
+                <Feather name="chevron-right" size={16} color={colors.primary} />
+              </Pressable>
+            </View>
+          </View>
+
           {/* Passengers */}
           <View style={[styles.passRow, { backgroundColor: colors.surfaceContainerLow }]}>
             <View style={styles.passLeft}>
@@ -279,6 +332,61 @@ export default function HomeScreen() {
             <View style={styles.promoChip}>
               <Text style={styles.promoChipText}>WEEKEND20</Text>
             </View>
+          </View>
+        </View>
+
+        {/* Recent Searches */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Recent Searches</Text>
+            <Feather name="clock" size={16} color={colors.mutedForeground} />
+          </View>
+          <View style={[styles.recentCard, { backgroundColor: colors.card }]}>
+            {RECENT_SEARCHES.map((item, idx) => (
+              <React.Fragment key={`${item.from}-${item.to}`}>
+                {idx > 0 && <View style={[styles.sep, { backgroundColor: colors.border }]} />}
+                <Pressable
+                  onPress={() => { setFrom(item.from); setTo(item.to); }}
+                  style={({ pressed }) => [styles.recentRow, { opacity: pressed ? 0.7 : 1 }]}
+                >
+                  <View style={[styles.recentIcon, { backgroundColor: colors.surfaceContainerLow }]}>
+                    <Feather name="clock" size={14} color={colors.mutedForeground} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.recentRoute, { color: colors.foreground }]}>
+                      {item.from} → {item.to}
+                    </Text>
+                    <Text style={[styles.recentDate, { color: colors.mutedForeground }]}>{item.date}</Text>
+                  </View>
+                  <Feather name="arrow-up-left" size={16} color={colors.mutedForeground} />
+                </Pressable>
+              </React.Fragment>
+            ))}
+          </View>
+        </View>
+
+        {/* Favourite Routes */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Favourite Routes</Text>
+            <Feather name="heart" size={16} color={colors.destructive} />
+          </View>
+          <View style={styles.favRow}>
+            {FAVOURITES.map((fav) => (
+              <Pressable
+                key={`${fav.from}-${fav.to}`}
+                onPress={() => { setFrom(fav.from); setTo(fav.to); }}
+                style={({ pressed }) => [
+                  styles.favCard,
+                  { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+                ]}
+              >
+                <Feather name="heart" size={14} color={colors.destructive} />
+                <Text style={[styles.favFrom, { color: colors.foreground }]}>{fav.from}</Text>
+                <Feather name="arrow-right" size={12} color={colors.mutedForeground} />
+                <Text style={[styles.favTo, { color: colors.foreground }]}>{fav.to}</Text>
+              </Pressable>
+            ))}
           </View>
         </View>
 
@@ -555,9 +663,73 @@ const styles = StyleSheet.create({
   section: {
     gap: 12,
   },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   sectionTitle: {
     fontSize: 18,
     fontWeight: "800",
+  },
+  recentCard: {
+    borderRadius: 16,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  recentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+  },
+  recentIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  recentRoute: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  recentDate: {
+    fontSize: 12,
+    fontWeight: "500",
+    marginTop: 2,
+  },
+  sep: {
+    height: 1,
+    marginHorizontal: 14,
+  },
+  favRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  favCard: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    shadowColor: "#000",
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  favFrom: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  favTo: {
+    fontSize: 13,
+    fontWeight: "700",
   },
   routeScroll: {
     marginHorizontal: -4,
