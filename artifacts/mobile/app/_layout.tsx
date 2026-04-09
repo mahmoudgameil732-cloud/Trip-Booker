@@ -58,7 +58,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoading || !firstLaunchChecked) return;
 
-    const riderAuthScreens = new Set(["login", "signup", "splash"]);
+    const authScreens = new Set(["login", "signup", "splash", "role-select"]);
     const driverScreens = new Set([
       "driver-splash",
       "driver-login",
@@ -74,15 +74,19 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     const seg = segments[0] as string | undefined;
     const inDriverScreen = driverScreens.has(seg ?? "");
-    const inRiderAuthScreen = riderAuthScreens.has(seg ?? "");
-    const inProtectedRiderScreen = !inRiderAuthScreen && !inDriverScreen && seg !== undefined;
+    const inAuthScreen = authScreens.has(seg ?? "");
+    const inProtectedRiderScreen = !inAuthScreen && !inDriverScreen && seg !== undefined;
 
     if (inDriverScreen) return;
 
     if (!user && inProtectedRiderScreen) {
       router.replace(isFirstLaunch ? "/splash" : "/login");
-    } else if (user && inRiderAuthScreen) {
-      router.replace("/");
+    } else if (user && inAuthScreen) {
+      if (user.role === "driver") {
+        router.replace("/(driver-tabs)/");
+      } else {
+        router.replace("/");
+      }
     }
   }, [user, isLoading, segments, firstLaunchChecked, isFirstLaunch]);
 
@@ -107,6 +111,7 @@ function RootLayoutNav() {
       <Stack.Screen name="booking-detail" />
       <Stack.Screen name="rating" />
       <Stack.Screen name="splash" />
+      <Stack.Screen name="role-select" />
       <Stack.Screen name="seat-selection" />
       <Stack.Screen name="driver-login" />
       <Stack.Screen name="driver-signup" />

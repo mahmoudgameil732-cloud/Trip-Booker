@@ -6,7 +6,7 @@ export default function Login() {
   const { login } = useAdminAuth();
   const [, setLocation] = useLocation();
   const [email, setEmail] = useState("admin@moasla.com");
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState("admin123");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 

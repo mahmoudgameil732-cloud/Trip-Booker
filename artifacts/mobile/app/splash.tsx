@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useEffect } from "react";
+import React from "react";
 import {
   Platform,
   Pressable,
@@ -11,6 +11,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+
+const FEATURES = [
+  { icon: "map-pin" as const, text: "Book intercity trips — fast & easy" },
+  { icon: "truck" as const, text: "Drive & earn on your own schedule" },
+  { icon: "shield" as const, text: "Safe, verified, and trusted platform" },
+];
 
 export default function SplashScreen() {
   const colors = useColors();
@@ -26,21 +32,17 @@ export default function SplashScreen() {
         <View style={styles.logoArea}>
           <View style={styles.iconRing}>
             <View style={styles.iconInner}>
-              <Feather name="map-pin" size={48} color={colors.primary} />
+              <Feather name="navigation" size={48} color={colors.primary} />
             </View>
           </View>
           <Text style={styles.brandArabic}>مواصلة</Text>
-          <Text style={styles.brandEn}>Moasla</Text>
-          <Text style={styles.tagline}>Your Ride. Your Journey.</Text>
+          <Text style={styles.brandEn}>MOASLA</Text>
+          <Text style={styles.tagline}>Connect. Ride. Drive.</Text>
         </View>
 
         {/* Features */}
         <View style={styles.features}>
-          {[
-            { icon: "search" as const, text: "Find & book intercity trips" },
-            { icon: "check-circle" as const, text: "Digital tickets & live tracking" },
-            { icon: "star" as const, text: "Trusted by thousands of riders" },
-          ].map((f) => (
+          {FEATURES.map((f) => (
             <View key={f.text} style={styles.featureRow}>
               <View style={styles.featureIcon}>
                 <Feather name={f.icon} size={18} color={colors.primary} />
@@ -53,7 +55,7 @@ export default function SplashScreen() {
         {/* CTA Buttons */}
         <View style={styles.actions}>
           <Pressable
-            onPress={() => router.push("/signup")}
+            onPress={() => router.push("/role-select")}
             style={({ pressed }) => [
               styles.primaryBtn,
               { backgroundColor: "#fff", opacity: pressed ? 0.9 : 1 },
@@ -77,25 +79,6 @@ export default function SplashScreen() {
               Already have an account? Sign In
             </Text>
           </Pressable>
-
-          {/* Driver Portal */}
-          <View style={styles.dividerRow}>
-            <View style={[styles.dividerLine, { backgroundColor: "rgba(255,255,255,0.25)" }]} />
-            <Text style={styles.dividerText}>or</Text>
-            <View style={[styles.dividerLine, { backgroundColor: "rgba(255,255,255,0.25)" }]} />
-          </View>
-
-          <Pressable
-            onPress={() => router.push("/driver-splash")}
-            style={({ pressed }) => [
-              styles.driverBtn,
-              { backgroundColor: "rgba(255,255,255,0.12)", opacity: pressed ? 0.8 : 1 },
-            ]}
-            testID="driver-portal-btn"
-          >
-            <Feather name="truck" size={18} color="rgba(255,255,255,0.9)" />
-            <Text style={styles.driverBtnText}>I'm a Driver · بوابة السائق</Text>
-          </Pressable>
         </View>
       </View>
     </View>
@@ -103,9 +86,7 @@ export default function SplashScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   content: {
     flex: 1,
     paddingHorizontal: 28,
@@ -142,14 +123,13 @@ const styles = StyleSheet.create({
   },
   brandEn: {
     color: "rgba(255,255,255,0.7)",
-    fontSize: 22,
-    fontWeight: "600",
-    letterSpacing: 4,
-    textTransform: "uppercase",
-    marginTop: -8,
+    fontSize: 16,
+    fontWeight: "700",
+    letterSpacing: 6,
+    marginTop: -6,
   },
   tagline: {
-    color: "rgba(255,255,255,0.65)",
+    color: "rgba(255,255,255,0.6)",
     fontSize: 14,
     fontWeight: "500",
     marginTop: 4,
@@ -176,6 +156,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
     flex: 1,
+    lineHeight: 22,
   },
   actions: {
     gap: 12,
@@ -204,35 +185,6 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     color: "#fff",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  dividerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-  },
-  dividerText: {
-    color: "rgba(255,255,255,0.5)",
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  driverBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingVertical: 14,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-  },
-  driverBtnText: {
-    color: "rgba(255,255,255,0.9)",
     fontSize: 15,
     fontWeight: "600",
   },

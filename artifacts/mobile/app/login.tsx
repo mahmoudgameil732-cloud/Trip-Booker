@@ -39,8 +39,13 @@ export default function LoginScreen() {
     setError("");
     setLoading(true);
     try {
-      await login(identifier, password);
+      const role = await login(identifier, password);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (role === "driver") {
+        router.replace("/(driver-tabs)/");
+      } else {
+        router.replace("/");
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Invalid credentials. Please try again.";
       setError(msg);
@@ -81,7 +86,7 @@ export default function LoginScreen() {
           </View>
           <Text style={[styles.heroTitle, { color: colors.primary }]}>Welcome Back</Text>
           <Text style={[styles.heroSub, { color: colors.secondary }]}>
-            Log in to your rider account
+            Sign in to your Moasla account
           </Text>
         </View>
 
@@ -200,7 +205,7 @@ export default function LoginScreen() {
           <Text style={[styles.signupText, { color: colors.mutedForeground }]}>
             New to Moasla?
           </Text>
-          <Pressable onPress={() => router.push("/signup")}>
+          <Pressable onPress={() => router.push("/role-select")}>
             <Text style={[styles.signupLink, { color: colors.primary }]}> Create account</Text>
           </Pressable>
         </View>
