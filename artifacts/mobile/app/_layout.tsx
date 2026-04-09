@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Manrope_400Regular,
   Manrope_500Medium,
@@ -9,7 +10,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -22,14 +23,27 @@ import { NotificationProvider } from "@/context/NotificationContext";
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
+const FIRST_LAUNCH_KEY = "@muasla_first_launch_done";
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const [firstLaunchChecked, setFirstLaunchChecked] = useState(false);
+  const [isFirstLaunch, setIsFirstLaunch] = useState(false);
 
   useEffect(() => {
-    if (isLoading) return;
+    AsyncStorage.getItem(FIRST_LAUNCH_KEY).then((val) => {
+      if (!val) {
+        setIsFirstLaunch(true);
+        AsyncStorage.setItem(FIRST_LAUNCH_KEY, "done");
+      }
+      setFirstLaunchChecked(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (isLoading || !firstLaunchChecked) return;
     const inAuthGroup = segments[0] === "(tabs)";
     const inPublicScreen =
       segments[0] === "login" ||
@@ -37,13 +51,13 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       segments[0] === "splash";
 
     if (!user && inAuthGroup) {
-      router.replace("/splash");
+      router.replace(isFirstLaunch ? "/splash" : "/login");
     } else if (user && inPublicScreen) {
       router.replace("/");
     }
-  }, [user, isLoading, segments]);
+  }, [user, isLoading, segments, firstLaunchChecked, isFirstLaunch]);
 
-  if (isLoading) return null;
+  if (isLoading || !firstLaunchChecked) return null;
 
   return <>{children}</>;
 }

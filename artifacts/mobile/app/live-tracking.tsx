@@ -186,6 +186,46 @@ export default function LiveTrackingScreen() {
           </View>
         )}
 
+        {/* Driver Profile Card */}
+        <View style={[styles.driverCard, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}>
+          <View style={[styles.driverAvatar, { backgroundColor: colors.primary }]}>
+            <Feather name="user" size={22} color="#fff" />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[styles.driverName, { color: colors.foreground }]}>Ahmed Hassan</Text>
+            <Text style={[styles.driverSub, { color: colors.mutedForeground }]}>
+              {booking?.trip.operator ?? "East Delta"} · Plate: ABC-1234
+            </Text>
+            <View style={styles.driverRatingRow}>
+              {[1, 2, 3, 4, 5].map((s) => (
+                <Feather key={s} name="star" size={11} color={s <= 4 ? "#f59e0b" : colors.border} />
+              ))}
+              <Text style={[styles.driverRatingText, { color: colors.mutedForeground }]}>4.8 · 312 trips</Text>
+            </View>
+          </View>
+          <Pressable style={[styles.callBtn, { backgroundColor: colors.primary }]}>
+            <Feather name="phone" size={16} color="#fff" />
+          </Pressable>
+        </View>
+
+        {/* Safety Hub */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.safetyBtn,
+            { backgroundColor: "#ffdad6", borderColor: colors.destructive, opacity: pressed ? 0.85 : 1 },
+          ]}
+          testID="safety-hub-btn"
+        >
+          <Feather name="shield" size={20} color={colors.destructive} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.safetyTitle, { color: colors.destructive }]}>Safety Hub</Text>
+            <Text style={[styles.safetySub, { color: colors.destructive, opacity: 0.7 }]}>
+              Emergency contacts · Share trip · Report issue
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={18} color={colors.destructive} />
+        </Pressable>
+
         {/* Actions */}
         <View style={styles.actions}>
           <Pressable
@@ -436,6 +476,64 @@ const styles = StyleSheet.create({
   tripInfoText: {
     fontSize: 13,
     fontWeight: "600",
+  },
+  driverCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  driverAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  driverName: {
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  driverSub: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  driverRatingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    marginTop: 2,
+  },
+  driverRatingText: {
+    fontSize: 11,
+    fontWeight: "600",
+    marginLeft: 2,
+  },
+  callBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  safetyBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  safetyTitle: {
+    fontSize: 15,
+    fontWeight: "800",
+  },
+  safetySub: {
+    fontSize: 11,
+    fontWeight: "500",
+    marginTop: 2,
   },
   actions: {
     flexDirection: "row",

@@ -159,7 +159,39 @@ export default function DigitalTicketScreen() {
           </View>
         </View>
 
-        {/* Actions */}
+        {/* Save & Share Actions */}
+        <View style={styles.actionRow}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.actionBtn,
+              { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+            ]}
+            testID="save-ticket-btn"
+          >
+            <Feather name="download" size={18} color={colors.primary} />
+            <Text style={[styles.actionBtnText, { color: colors.primary }]}>Save Ticket</Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [
+              styles.actionBtn,
+              { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+            ]}
+            testID="share-ticket-btn"
+          >
+            <Feather name="share-2" size={18} color={colors.primary} />
+            <Text style={[styles.actionBtnText, { color: colors.primary }]}>Share</Text>
+          </Pressable>
+        </View>
+
+        {/* Warning Note */}
+        <View style={[styles.warningNote, { backgroundColor: "#fef3c7", borderColor: "#f59e0b" }]}>
+          <Feather name="alert-triangle" size={16} color="#d97706" />
+          <Text style={[styles.warningText, { color: "#92400e" }]}>
+            Please present this ticket at the bus station gate. This is your proof of booking — keep it accessible.
+          </Text>
+        </View>
+
+        {/* Live Track Button */}
         <Pressable
           onPress={() => router.push({ pathname: "/live-tracking", params: { bookingId: booking.id } })}
           style={({ pressed }) => [
@@ -333,6 +365,40 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 1,
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: 10,
+    width: "100%",
+  },
+  actionBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  actionBtnText: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  warningNote: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    width: "100%",
+  },
+  warningText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "500",
+    lineHeight: 18,
   },
   trackBtn: {
     flexDirection: "row",
