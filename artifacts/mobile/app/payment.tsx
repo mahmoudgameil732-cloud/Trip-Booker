@@ -1,0 +1,393 @@
+import { Feather } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { router, useLocalSearchParams } from "expo-router";
+import React, { useState } from "react";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useColors } from "@/hooks/useColors";
+import { useBookings, Booking } from "@/context/BookingContext";
+import { useNotifications } from "@/context/NotificationContext";
+import { MOCK_TRIPS } from "@/data/mockTrips";
+
+const PAYMENT_METHODS = [
+  { id: "card", label: "Credit / Debit Card", icon: "credit-card" as const, last4: "4242" },
+  { id: "vodafone", label: "Vodafone Cash", icon: "smartphone" as const },
+  { id: "instapay", label: "InstaPay", icon: "zap" as const },
+  { id: "cash", label: "Pay on Bus", icon: "dollar-sign" as const },
+];
+
+export default function PaymentScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { tripId, seats, passengers } = useLocalSearchParams<{
+    tripId: string;
+    seats: string;
+    passengers: string;
+  }>();
+
+  const { addBooking } = useBookings();
+  const { addNotification } = useNotifications();
+
+  const trip = MOCK_TRIPS.find((t) => t.id === tripId) ?? MOCK_TRIPS[0];
+  const selectedSeats = seats?.split(",") ?? ["A1"];
+  const numPassengers = parseInt(passengers ?? "1", 10);
+  const total = trip.price * numPassengers;
+
+  const [selectedMethod, setSelectedMethod] = useState("card");
+  const [loading, setLoading] = useState(false);
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+
+  const handlePay = async () => {
+    if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    setLoading(true);
+
+    await new Promise((r) => setTimeout(r, 1500));
+
+    const bookingRef = `MUA-${Date.now().toString().slice(-6)}`;
+    const booking: Booking = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      bookingRef,
+      trip,
+      seats: selectedSeats,
+      passengers: numPassengers,
+      totalPrice: total,
+      paymentMethod: selectedMethod,
+      status: "upcoming",
+      bookedAt: new Date().toISOString(),
+      passengerName: "Ahmed K.",
+      passengerPhone: "+20100000000",
+    };
+
+    await addBooking(booking);
+    await addNotification({
+      title: "Booking Confirmed!",
+      message: `Your trip from ${trip.from} to ${trip.to} has been booked. Ref: ${bookingRef}`,
+      type: "booking",
+      read: false,
+    });
+
+    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setLoading(false);
+
+    router.replace({
+      pathname: "/booking-confirmation",
+      params: { bookingId: booking.id },
+    });
+  };
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      <View
+        style={[
+          styles.header,
+          { paddingTop: topPad, backgroundColor: colors.card, borderBottomColor: colors.border },
+        ]}
+      >
+        <Pressable
+          onPress={() => router.back()}
+          style={[styles.backBtn, { backgroundColor: colors.surfaceContainerLow }]}
+        >
+          <Feather name="arrow-left" size={20} color={colors.foreground} />
+        </Pressable>
+        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Payment</Text>
+        <View style={{ width: 38 }} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: 120 + insets.bottom }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Order Summary */}
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Order Summary</Text>
+
+          <View style={styles.summaryRow}>
+            <View style={styles.summaryLeft}>
+              <Text style={[styles.routeLabel, { color: colors.foreground }]}>
+                {trip.from} → {trip.to}
+              </Text>
+              <Text style={[styles.tripMeta, { color: colors.mutedForeground }]}>
+                {trip.departureTime} · {trip.operator} · {trip.busType}
+              </Text>
+            </View>
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+          <View style={styles.lineItem}>
+            <Text style={[styles.lineLabel, { color: colors.mutedForeground }]}>
+              Seats: {selectedSeats.join(", ")}
+            </Text>
+            <Text style={[styles.lineValue, { color: colors.foreground }]}>
+              EGP {trip.price} × {numPassengers}
+            </Text>
+          </View>
+
+          <View style={styles.lineItem}>
+            <Text style={[styles.lineLabel, { color: colors.mutedForeground }]}>Service fee</Text>
+            <Text style={[styles.lineValue, { color: colors.foreground }]}>EGP 5</Text>
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+          <View style={styles.lineItem}>
+            <Text style={[styles.totalLabel, { color: colors.foreground }]}>Total</Text>
+            <Text style={[styles.totalValue, { color: colors.primary }]}>
+              EGP {total + 5}
+            </Text>
+          </View>
+        </View>
+
+        {/* Payment Methods */}
+        <View style={[styles.card, { backgroundColor: colors.card }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Payment Method</Text>
+
+          {PAYMENT_METHODS.map((method) => (
+            <Pressable
+              key={method.id}
+              onPress={() => {
+                setSelectedMethod(method.id);
+                if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              }}
+              style={[
+                styles.methodRow,
+                {
+                  backgroundColor:
+                    selectedMethod === method.id ? colors.surfaceContainerLow : "transparent",
+                  borderColor:
+                    selectedMethod === method.id ? colors.primary : colors.border,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.methodIcon,
+                  {
+                    backgroundColor:
+                      selectedMethod === method.id ? colors.primary : colors.surfaceContainerLow,
+                  },
+                ]}
+              >
+                <Feather
+                  name={method.icon}
+                  size={18}
+                  color={selectedMethod === method.id ? "#fff" : colors.mutedForeground}
+                />
+              </View>
+
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.methodLabel, { color: colors.foreground }]}>
+                  {method.label}
+                </Text>
+                {method.last4 && (
+                  <Text style={[styles.methodSub, { color: colors.mutedForeground }]}>
+                    •••• {method.last4}
+                  </Text>
+                )}
+              </View>
+
+              <View
+                style={[
+                  styles.radio,
+                  {
+                    borderColor:
+                      selectedMethod === method.id ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                {selectedMethod === method.id && (
+                  <View style={[styles.radioDot, { backgroundColor: colors.primary }]} />
+                )}
+              </View>
+            </Pressable>
+          ))}
+        </View>
+
+        {/* Security Note */}
+        <View style={[styles.securityNote, { backgroundColor: colors.surfaceContainerLow }]}>
+          <Feather name="lock" size={14} color={colors.success} />
+          <Text style={[styles.securityText, { color: colors.mutedForeground }]}>
+            Your payment is secured with 256-bit SSL encryption
+          </Text>
+        </View>
+      </ScrollView>
+
+      {/* Pay Button */}
+      <View
+        style={[
+          styles.bottomBar,
+          {
+            backgroundColor: colors.card,
+            borderTopColor: colors.border,
+            paddingBottom: insets.bottom + 16,
+          },
+        ]}
+      >
+        <View>
+          <Text style={[styles.payLabel, { color: colors.mutedForeground }]}>You pay</Text>
+          <Text style={[styles.payAmount, { color: colors.primary }]}>EGP {total + 5}</Text>
+        </View>
+        <Pressable
+          onPress={handlePay}
+          disabled={loading}
+          style={({ pressed }) => [
+            styles.payBtn,
+            { backgroundColor: colors.primary },
+            loading && { opacity: 0.7 },
+            pressed && { opacity: 0.85 },
+          ]}
+          testID="pay-btn"
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <>
+              <Feather name="check" size={18} color="#fff" />
+              <Text style={styles.payBtnText}>Confirm Payment</Text>
+            </>
+          )}
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    gap: 10,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: {
+    flex: 1,
+    textAlign: "center",
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  content: {
+    padding: 16,
+    gap: 12,
+  },
+  card: {
+    borderRadius: 20,
+    padding: 20,
+    gap: 14,
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: "800",
+  },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  summaryLeft: { gap: 4 },
+  routeLabel: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  tripMeta: {
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  divider: { height: 1 },
+  lineItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  lineLabel: { fontSize: 14, fontWeight: "500" },
+  lineValue: { fontSize: 14, fontWeight: "600" },
+  totalLabel: { fontSize: 16, fontWeight: "700" },
+  totalValue: { fontSize: 20, fontWeight: "800" },
+  methodRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  methodIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  methodLabel: { fontSize: 15, fontWeight: "700" },
+  methodSub: { fontSize: 12, fontWeight: "500", marginTop: 2 },
+  radio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  securityNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+  },
+  securityText: {
+    fontSize: 12,
+    fontWeight: "500",
+    flex: 1,
+  },
+  bottomBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+    borderTopWidth: 1,
+  },
+  payLabel: { fontSize: 12, fontWeight: "600" },
+  payAmount: { fontSize: 24, fontWeight: "800" },
+  payBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 999,
+  },
+  payBtnText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+});

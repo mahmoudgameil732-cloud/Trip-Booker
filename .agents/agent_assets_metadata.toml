@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "F7Bky_nohdtzbeoCYdAsq"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "muasla app icon"
+
+[[generated]]
+id = "3aiwiKdij0TgCHlyEN-hT"
+uri = "file://artifacts/mobile/assets/images/promo-bus.png"
+type = "image"
+title = "promo bus banner"

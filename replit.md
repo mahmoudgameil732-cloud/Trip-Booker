@@ -16,6 +16,18 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+### Muasla Rider App (`artifacts/mobile`)
+- **Type**: Expo React Native (Expo Go compatible)
+- **Font**: Manrope (Arabic-friendly, all weights via `@expo-google-fonts/manrope`)
+- **Design**: Deep navy blue (#003178), surface #faf8ff, bilingual Arabic/English
+- **Persistence**: AsyncStorage (no backend)
+- **Screens**: Login, Sign Up, Home (search), Trip Results, Booking Details + Seat Selection, Payment, Booking Confirmation, Digital Ticket, My Bookings, Live Tracking (simulated), Notifications, Rating/Review, Profile
+- **Context providers**: AuthContext, BookingContext, NotificationContext
+- **Mock data**: `data/mockTrips.ts` — MOCK_TRIPS, POPULAR_ROUTES, EGYPTIAN_CITIES
+- **Key components**: TripCard, BookingCard, PrimaryButton
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
