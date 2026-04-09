@@ -1,0 +1,113 @@
+I want to fix the main app entry flow and admin access.
+
+================================
+1) MAIN APP ENTRY FLOW (VERY IMPORTANT)
+================================
+
+When the app starts, I want the user to see:
+
+Step 1:
+- Welcome / Splash screen (Moasla | مواصلة)
+
+Step 2:
+- Authentication screen with:
+  - Login
+  - Signup
+
+Step 3:
+After login/signup:
+- User must choose their role:
+  - Rider
+  - Driver
+
+OR detect role automatically from database if already selected.
+
+Then:
+- Redirect user to:
+  - Rider App
+  - OR Driver App
+
+IMPORTANT:
+- This must be one clean flow
+- Do not separate into different apps
+- Keep same design and UI style
+
+================================
+2) ADMIN MUST BE SEPARATE
+================================
+
+Admin panel must stay separate from Rider/Driver app.
+
+- Admin should have:
+  - Separate login page
+  - Separate route (example: /admin)
+  - Separate dashboard
+
+DO NOT mix admin with normal users.
+
+================================
+3) ADMIN LOGIN NOT WORKING (FIX BUG)
+================================
+
+Currently:
+- Admin email/password is not working
+
+FIX THIS:
+- Ensure admin credentials are valid
+- Fix authentication logic
+- Make sure admin can login successfully
+
+Also:
+- Show proper error messages if wrong credentials
+- Do not freeze the app
+
+================================
+4) AUTH SYSTEM
+================================
+
+Make sure authentication works correctly:
+
+- Login
+- Signup
+- Role-based redirect
+- Session handling
+
+Database:
+- users table must include:
+  - id
+  - name
+  - phone/email
+  - password (hashed)
+  - role (rider / driver / admin)
+
+================================
+5) NAVIGATION FLOW
+================================
+
+Final expected flow:
+
+App Start →
+Auth Screen →
+Login/Signup →
+Role Selection (if needed) →
+→ Rider Dashboard
+OR
+→ Driver Dashboard
+
+Admin:
+→ Separate login →
+→ Admin Dashboard
+
+================================
+6) OUTPUT
+================================
+
+Show me:
+- how the entry flow was fixed
+- how role selection works
+- how admin login was fixed
+- what files were updated
+- how navigation is structured
+
+Do NOT just explain.
+Implement the fixes in the app.
