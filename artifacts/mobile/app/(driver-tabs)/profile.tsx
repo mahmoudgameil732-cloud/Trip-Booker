@@ -30,7 +30,7 @@ export default function DriverProfileScreen() {
 
   async function handleLogout() {
     await logout();
-    router.replace("/splash");
+    router.replace("/driver-splash");
   }
 
   const initials = driver?.name

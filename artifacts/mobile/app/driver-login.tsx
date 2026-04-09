@@ -61,7 +61,7 @@ export default function DriverLoginScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Back */}
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+        <Pressable onPress={() => router.replace("/driver-splash")} style={styles.backBtn} hitSlop={12}>
           <Feather name="arrow-left" size={22} color={colors.primary} />
         </Pressable>
 

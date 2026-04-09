@@ -86,7 +86,7 @@ export default function SplashScreen() {
           </View>
 
           <Pressable
-            onPress={() => router.push("/driver-login")}
+            onPress={() => router.push("/driver-splash")}
             style={({ pressed }) => [
               styles.driverBtn,
               { backgroundColor: "rgba(255,255,255,0.12)", opacity: pressed ? 0.8 : 1 },

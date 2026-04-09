@@ -60,6 +60,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     const riderAuthScreens = new Set(["login", "signup", "splash"]);
     const driverScreens = new Set([
+      "driver-splash",
       "driver-login",
       "driver-signup",
       "driver-waiting",
@@ -114,6 +115,7 @@ function RootLayoutNav() {
       <Stack.Screen name="driver-departure" />
       <Stack.Screen name="driver-trip-active" />
       <Stack.Screen name="driver-end-trip" />
+      <Stack.Screen name="driver-splash" />
     </Stack>
   );
 }
