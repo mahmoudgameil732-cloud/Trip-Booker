@@ -56,13 +56,11 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isLoading || !firstLaunchChecked) return;
-    const inAuthGroup = segments[0] === "(tabs)";
-    const inPublicScreen =
-      segments[0] === "login" ||
-      segments[0] === "signup" ||
-      segments[0] === "splash";
+    const publicScreens = new Set(["login", "signup", "splash"]);
+    const inPublicScreen = publicScreens.has(segments[0] as string);
+    const inProtectedScreen = !inPublicScreen && segments[0] !== undefined;
 
-    if (!user && inAuthGroup) {
+    if (!user && inProtectedScreen) {
       router.replace(isFirstLaunch ? "/splash" : "/login");
     } else if (user && inPublicScreen) {
       router.replace("/");
