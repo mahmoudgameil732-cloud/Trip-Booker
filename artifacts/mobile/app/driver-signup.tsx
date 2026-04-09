@@ -59,7 +59,8 @@ export default function DriverSignupScreen() {
     router.replace("/driver-waiting");
   }
 
-  function VehicleOption({ type, label, icon }: { type: VehicleType; label: string; icon: string }) {
+  type FeatherName = React.ComponentProps<typeof Feather>["name"];
+  function VehicleOption({ type, label, icon }: { type: VehicleType; label: string; icon: FeatherName }) {
     const active = vehicleType === type;
     return (
       <Pressable
@@ -72,7 +73,7 @@ export default function DriverSignupScreen() {
           },
         ]}
       >
-        <Feather name={icon as "truck"} size={22} color={active ? "#fff" : colors.onSurfaceVariant} />
+        <Feather name={icon} size={22} color={active ? "#fff" : colors.onSurfaceVariant} />
         <Text style={[styles.vehicleLabel, { color: active ? "#fff" : colors.onSurface }]}>{label}</Text>
         {active && <Feather name="check-circle" size={16} color="#fff" style={{ marginLeft: "auto" }} />}
       </Pressable>
@@ -251,7 +252,7 @@ export default function DriverSignupScreen() {
         <View style={[styles.section, { backgroundColor: colors.surfaceContainerLowest }]}>
           <Text style={[styles.sectionTitle, { color: colors.onSurfaceVariant }]}>Vehicle Type</Text>
           <VehicleOption type="microbus" label="Microbus" icon="truck" />
-          <VehicleOption type="car" label="Car" icon="car" />
+          <VehicleOption type="car" label="Car" icon="navigation" />
         </View>
 
         {/* Shift */}
