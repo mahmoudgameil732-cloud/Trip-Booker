@@ -26,6 +26,7 @@ interface AuthContextType {
   ) => Promise<UserRole>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => Promise<void>;
+  updateRole: (role: UserRole) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -90,8 +91,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(updated);
   }, [user]);
 
+  const updateRole = useCallback(async (role: UserRole) => {
+    if (!user) return;
+    const { user: apiUser } = await api.auth.updateRole({ userId: user.id, role });
+    const updated: User = { ...user, role: apiUser.role };
+    await AsyncStorage.setItem(USER_KEY, JSON.stringify(updated));
+    setUser(updated);
+  }, [user]);
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUser, updateRole }}>
       {children}
     </AuthContext.Provider>
   );

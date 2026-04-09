@@ -48,6 +48,7 @@ export default function SignupScreen() {
     try {
       await signup(name, email, phone, password, "rider");
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.replace("/role-select");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Could not create account. Please try again.";
       setError(msg);

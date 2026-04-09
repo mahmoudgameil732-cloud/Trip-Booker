@@ -2,6 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   StyleSheet,
@@ -10,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 
 type Role = "rider" | "driver";
@@ -17,17 +19,49 @@ type Role = "rider" | "driver";
 export default function RoleSelectScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { user, updateRole } = useAuth();
   const [selected, setSelected] = useState<Role | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom || 24;
 
-  function handleContinue() {
+  async function handleContinue() {
     if (!selected) return;
-    if (selected === "rider") {
-      router.push("/signup");
+
+    if (user) {
+      if (selected === "rider") {
+        if (user.role !== "rider") {
+          setLoading(true);
+          try {
+            await updateRole("rider");
+          } catch {
+            setError("Could not update role. Please try again.");
+            setLoading(false);
+            return;
+          }
+          setLoading(false);
+        }
+        router.replace("/");
+      } else {
+        setLoading(true);
+        try {
+          await updateRole("driver");
+        } catch {
+          setError("Could not set driver role. Please try again.");
+          setLoading(false);
+          return;
+        }
+        setLoading(false);
+        router.replace("/(driver-tabs)/");
+      }
     } else {
-      router.push("/driver-signup");
+      if (selected === "rider") {
+        router.push("/signup");
+      } else {
+        router.push("/driver-signup");
+      }
     }
   }
 
@@ -35,12 +69,18 @@ export default function RoleSelectScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: colors.primary }]}>
-        <Pressable onPress={() => router.replace("/splash")} style={styles.backBtn} hitSlop={12}>
+        <Pressable
+          onPress={() => (user ? router.replace("/login") : router.replace("/splash"))}
+          style={styles.backBtn}
+          hitSlop={12}
+        >
           <Feather name="arrow-left" size={22} color="#fff" />
         </Pressable>
         <View style={styles.headerText}>
           <Text style={styles.headerTitle}>مواصلة · Moasla</Text>
-          <Text style={styles.headerSub}>Join the platform</Text>
+          <Text style={styles.headerSub}>
+            {user ? "Almost there — pick your role" : "Join the platform"}
+          </Text>
         </View>
       </View>
 
@@ -49,7 +89,9 @@ export default function RoleSelectScreen() {
         <View style={styles.titleArea}>
           <Text style={[styles.title, { color: colors.foreground }]}>Who are you?</Text>
           <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-            Choose your role to get started. You can only pick one.
+            {user
+              ? "Choose your role to complete setup. You can change this later."
+              : "Choose your role to get started. You can only pick one."}
           </Text>
         </View>
 
@@ -67,11 +109,28 @@ export default function RoleSelectScreen() {
               },
             ]}
           >
-            <View style={[styles.cardIcon, { backgroundColor: selected === "rider" ? colors.primary : colors.surfaceContainerHigh }]}>
-              <Feather name="user" size={28} color={selected === "rider" ? "#fff" : colors.onSurfaceVariant} />
+            <View
+              style={[
+                styles.cardIcon,
+                {
+                  backgroundColor:
+                    selected === "rider" ? colors.primary : colors.surfaceContainerHigh,
+                },
+              ]}
+            >
+              <Feather
+                name="user"
+                size={28}
+                color={selected === "rider" ? "#fff" : colors.onSurfaceVariant}
+              />
             </View>
             <View style={styles.cardText}>
-              <Text style={[styles.cardTitle, { color: selected === "rider" ? colors.primary : colors.foreground }]}>
+              <Text
+                style={[
+                  styles.cardTitle,
+                  { color: selected === "rider" ? colors.primary : colors.foreground },
+                ]}
+              >
                 I'm a Rider
               </Text>
               <Text style={[styles.cardSubtitle, { color: colors.mutedForeground }]}>
@@ -80,8 +139,22 @@ export default function RoleSelectScreen() {
               <View style={styles.cardFeatures}>
                 {["Search routes", "Book seats", "Track trips", "Manage bookings"].map((f) => (
                   <View key={f} style={styles.featureChip}>
-                    <Feather name="check" size={11} color={selected === "rider" ? colors.primary : colors.mutedForeground} />
-                    <Text style={[styles.featureChipText, { color: selected === "rider" ? colors.primary : colors.mutedForeground }]}>
+                    <Feather
+                      name="check"
+                      size={11}
+                      color={
+                        selected === "rider" ? colors.primary : colors.mutedForeground
+                      }
+                    />
+                    <Text
+                      style={[
+                        styles.featureChipText,
+                        {
+                          color:
+                            selected === "rider" ? colors.primary : colors.mutedForeground,
+                        },
+                      ]}
+                    >
                       {f}
                     </Text>
                   </View>
@@ -101,22 +174,58 @@ export default function RoleSelectScreen() {
             style={[
               styles.card,
               {
-                backgroundColor: selected === "driver" ? "#e8f0fe" : colors.surfaceContainerLowest,
+                backgroundColor:
+                  selected === "driver" ? "#e8f0fe" : colors.surfaceContainerLowest,
                 borderColor: selected === "driver" ? colors.primary : colors.border,
                 borderWidth: selected === "driver" ? 2 : 1.5,
               },
             ]}
           >
-            <View style={[styles.cardIcon, { backgroundColor: selected === "driver" ? colors.primary : colors.surfaceContainerHigh }]}>
-              <Feather name="truck" size={28} color={selected === "driver" ? "#fff" : colors.onSurfaceVariant} />
+            <View
+              style={[
+                styles.cardIcon,
+                {
+                  backgroundColor:
+                    selected === "driver" ? colors.primary : colors.surfaceContainerHigh,
+                },
+              ]}
+            >
+              <Feather
+                name="truck"
+                size={28}
+                color={selected === "driver" ? "#fff" : colors.onSurfaceVariant}
+              />
             </View>
             <View style={styles.cardText}>
               <View style={styles.cardTitleRow}>
-                <Text style={[styles.cardTitle, { color: selected === "driver" ? colors.primary : colors.foreground }]}>
+                <Text
+                  style={[
+                    styles.cardTitle,
+                    { color: selected === "driver" ? colors.primary : colors.foreground },
+                  ]}
+                >
                   I'm a Driver
                 </Text>
-                <View style={[styles.captainBadge, { backgroundColor: selected === "driver" ? colors.primary : colors.surfaceContainerHigh }]}>
-                  <Text style={[styles.captainBadgeText, { color: selected === "driver" ? "#fff" : colors.mutedForeground }]}>
+                <View
+                  style={[
+                    styles.captainBadge,
+                    {
+                      backgroundColor:
+                        selected === "driver"
+                          ? colors.primary
+                          : colors.surfaceContainerHigh,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.captainBadgeText,
+                      {
+                        color:
+                          selected === "driver" ? "#fff" : colors.mutedForeground,
+                      },
+                    ]}
+                  >
                     CAPTAIN
                   </Text>
                 </View>
@@ -125,14 +234,32 @@ export default function RoleSelectScreen() {
                 Join the fleet and earn on your schedule
               </Text>
               <View style={styles.cardFeatures}>
-                {["Queue management", "Trip tracking", "Earn daily", "Driver dashboard"].map((f) => (
-                  <View key={f} style={styles.featureChip}>
-                    <Feather name="check" size={11} color={selected === "driver" ? colors.primary : colors.mutedForeground} />
-                    <Text style={[styles.featureChipText, { color: selected === "driver" ? colors.primary : colors.mutedForeground }]}>
-                      {f}
-                    </Text>
-                  </View>
-                ))}
+                {["Queue management", "Trip tracking", "Earn daily", "Driver dashboard"].map(
+                  (f) => (
+                    <View key={f} style={styles.featureChip}>
+                      <Feather
+                        name="check"
+                        size={11}
+                        color={
+                          selected === "driver" ? colors.primary : colors.mutedForeground
+                        }
+                      />
+                      <Text
+                        style={[
+                          styles.featureChipText,
+                          {
+                            color:
+                              selected === "driver"
+                                ? colors.primary
+                                : colors.mutedForeground,
+                          },
+                        ]}
+                      >
+                        {f}
+                      </Text>
+                    </View>
+                  )
+                )}
               </View>
             </View>
             {selected === "driver" && (
@@ -143,10 +270,14 @@ export default function RoleSelectScreen() {
           </Pressable>
         </View>
 
+        {!!error && (
+          <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text>
+        )}
+
         {/* Continue Button */}
         <Pressable
           onPress={handleContinue}
-          disabled={!selected}
+          disabled={!selected || loading}
           style={({ pressed }) => [
             styles.continueBtn,
             {
@@ -156,22 +287,32 @@ export default function RoleSelectScreen() {
           ]}
           testID="role-continue-btn"
         >
-          <Text style={[styles.continueBtnText, { color: selected ? "#fff" : colors.mutedForeground }]}>
-            {selected === "rider"
-              ? "Continue as Rider →"
-              : selected === "driver"
-              ? "Continue as Driver →"
-              : "Select a role to continue"}
-          </Text>
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text
+              style={[
+                styles.continueBtnText,
+                { color: selected ? "#fff" : colors.mutedForeground },
+              ]}
+            >
+              {selected === "rider"
+                ? "Continue as Rider →"
+                : selected === "driver"
+                ? "Continue as Driver →"
+                : "Select a role to continue"}
+            </Text>
+          )}
         </Pressable>
 
-        {/* Already have account */}
-        <Pressable onPress={() => router.push("/login")} style={styles.loginLink}>
-          <Text style={[styles.loginLinkText, { color: colors.mutedForeground }]}>
-            Already have an account?{" "}
-            <Text style={{ color: colors.primary, fontWeight: "700" }}>Sign In</Text>
-          </Text>
-        </Pressable>
+        {!user && (
+          <Pressable onPress={() => router.push("/login")} style={styles.loginLink}>
+            <Text style={[styles.loginLinkText, { color: colors.mutedForeground }]}>
+              Already have an account?{" "}
+              <Text style={{ color: colors.primary, fontWeight: "700" }}>Sign In</Text>
+            </Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -189,7 +330,12 @@ const styles = StyleSheet.create({
   backBtn: { marginBottom: 2 },
   headerText: { flex: 1 },
   headerTitle: { color: "#fff", fontSize: 18, fontWeight: "800" },
-  headerSub: { color: "rgba(255,255,255,0.7)", fontSize: 13, fontWeight: "500", marginTop: 2 },
+  headerSub: {
+    color: "rgba(255,255,255,0.7)",
+    fontSize: 13,
+    fontWeight: "500",
+    marginTop: 2,
+  },
   body: {
     flex: 1,
     paddingHorizontal: 20,
@@ -217,7 +363,12 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   cardText: { flex: 1, gap: 6 },
-  cardTitleRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  cardTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexWrap: "wrap",
+  },
   cardTitle: { fontSize: 18, fontWeight: "800" },
   cardSubtitle: { fontSize: 13, fontWeight: "500", lineHeight: 18 },
   captainBadge: {
@@ -246,6 +397,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
+  },
+  errorText: {
+    fontSize: 13,
+    fontWeight: "600",
+    textAlign: "center",
   },
   continueBtn: {
     paddingVertical: 18,

@@ -56,6 +56,61 @@ router.post("/signup", async (req, res) => {
   }
 });
 
+router.patch("/role", async (req, res) => {
+  try {
+    const { userId, role, vehicleType, station, shift } = req.body;
+    if (!userId || !role) {
+      return res.status(400).json({ error: "userId and role are required" });
+    }
+    if (role !== "rider" && role !== "driver") {
+      return res.status(400).json({ error: "role must be 'rider' or 'driver'" });
+    }
+
+    const [user] = await db
+      .update(usersTable)
+      .set({ role })
+      .where(eq(usersTable.id, userId))
+      .returning();
+
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    let driverRecord = null;
+    if (role === "driver") {
+      const existing = await db.select().from(driversTable).where(eq(driversTable.userId, userId)).limit(1);
+      if (existing.length === 0) {
+        const vNum = "#" + Math.floor(1000 + Math.random() * 8999);
+        const [driver] = await db.insert(driversTable).values({
+          userId: user.id,
+          vehicleType: vehicleType ?? "microbus",
+          vehicleNumber: vNum,
+          station: station ?? "Ramses Square Central",
+          shift: shift ?? "morning",
+          approved: false,
+        }).returning();
+        driverRecord = driver;
+      } else {
+        driverRecord = existing[0];
+      }
+    }
+
+    return res.json({
+      user: {
+        id: user.id,
+        name: user.name,
+        phone: user.phone,
+        email: user.email,
+        role: user.role,
+      },
+      driver: driverRecord,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.post("/login", async (req, res) => {
   try {
     const { phone, password } = req.body;

@@ -95,6 +95,18 @@ export const api = {
         method: "POST",
         body: JSON.stringify(data),
       }),
+
+    updateRole: (data: {
+      userId: number;
+      role: "rider" | "driver";
+      vehicleType?: string;
+      station?: string;
+      shift?: string;
+    }) =>
+      request<{ user: ApiUser; driver: ApiDriver | null }>("/auth/role", {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
   },
 
   trips: {

@@ -79,6 +79,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     if (inDriverScreen) return;
 
+    if (seg === "role-select") return;
+
     if (!user && inProtectedRiderScreen) {
       router.replace(isFirstLaunch ? "/splash" : "/login");
     } else if (user && inAuthScreen) {
