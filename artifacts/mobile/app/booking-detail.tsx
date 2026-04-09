@@ -148,7 +148,7 @@ export default function BookingDetailScreen() {
           <View style={styles.infoRow}>
             <Text style={[styles.infoLabel, { color: colors.foreground, fontWeight: "700" }]}>Total</Text>
             <Text style={[styles.infoValue, { color: colors.primary, fontSize: 18 }]}>
-              EGP {booking.totalPrice + 5}
+              EGP {booking.totalPrice}
             </Text>
           </View>
         </View>

@@ -127,7 +127,7 @@ export default function BookingConfirmationScreen() {
           <View style={styles.totalRow}>
             <Text style={[styles.totalLabel, { color: colors.mutedForeground }]}>Total Paid</Text>
             <Text style={[styles.totalAmount, { color: colors.primary }]}>
-              EGP {booking.totalPrice + 5}
+              EGP {booking.totalPrice}
             </Text>
           </View>
         </View>

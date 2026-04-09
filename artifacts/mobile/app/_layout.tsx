@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useState } from "react";
+import { Text, TextInput } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -23,6 +24,17 @@ import { NotificationProvider } from "@/context/NotificationContext";
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
+
+const oldTextRender = (Text as { defaultProps?: Record<string, unknown> }).defaultProps ?? {};
+(Text as { defaultProps?: Record<string, unknown> }).defaultProps = {
+  ...oldTextRender,
+  style: [{ fontFamily: "Manrope_400Regular" }, (oldTextRender.style as object | undefined)],
+};
+const oldInputRender = (TextInput as { defaultProps?: Record<string, unknown> }).defaultProps ?? {};
+(TextInput as { defaultProps?: Record<string, unknown> }).defaultProps = {
+  ...oldInputRender,
+  style: [{ fontFamily: "Manrope_400Regular" }, (oldInputRender.style as object | undefined)],
+};
 const FIRST_LAUNCH_KEY = "@muasla_first_launch_done";
 
 function AuthGate({ children }: { children: React.ReactNode }) {
