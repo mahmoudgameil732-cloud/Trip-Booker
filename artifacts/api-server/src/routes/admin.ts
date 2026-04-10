@@ -4,13 +4,17 @@ import { eq, count, and, desc } from "drizzle-orm";
 
 const router = Router();
 
-const ADMIN_EMAIL = "admin@moasla.com";
-const ADMIN_PASSWORD = "admin123";
+const ADMINS: Record<string, { password: string; name: string }> = {
+  "admin@moasla.com": { password: "admin123", name: "Moasla Admin" },
+  "mahmoudgameil732@gmail.com": { password: "123456", name: "Mahmoud Gameil" },
+};
 
 router.post("/login", (req, res) => {
   const { email, password } = req.body;
-  if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-    return res.json({ success: true, token: "admin_token_2024", admin: { name: "Moasla Admin", email: ADMIN_EMAIL, role: "super_admin" } });
+  const key = (email ?? "").toLowerCase().trim();
+  const admin = ADMINS[key];
+  if (admin && admin.password === password) {
+    return res.json({ success: true, token: "admin_token_2024", admin: { name: admin.name, email: key, role: "super_admin" } });
   }
   return res.status(401).json({ error: "Invalid admin credentials" });
 });

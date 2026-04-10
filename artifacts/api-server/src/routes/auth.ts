@@ -119,7 +119,11 @@ router.post("/login", async (req, res) => {
       return res.status(400).json({ error: "phone and password are required" });
     }
 
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.phone, phone)).limit(1);
+    const identifier = phone.trim();
+    let [user] = await db.select().from(usersTable).where(eq(usersTable.phone, identifier)).limit(1);
+    if (!user) {
+      [user] = await db.select().from(usersTable).where(eq(usersTable.email, identifier)).limit(1);
+    }
     if (!user) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
