@@ -16,26 +16,30 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/context/AuthContext";
+import { useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
+
+type Role = "rider" | "driver";
 
 export default function SignupScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { signup } = useAuth();
+  const { hydrateFromAuth } = useDriver();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [country, setCountry] = useState("Egypt");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [role, setRole] = useState<Role>("rider");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const handleSignup = async () => {
-    if (!name || !email || !phone || !country || !password) {
+    if (!name || !email || !phone || !password) {
       setError("Please fill in all fields.");
       return;
     }
@@ -46,9 +50,15 @@ export default function SignupScreen() {
     setError("");
     setLoading(true);
     try {
-      await signup(name, email, phone, password);
+      const { role: savedRole, driver } = await signup(name, email, phone, password, role);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace("/role-select");
+      if (savedRole === "driver") {
+        const apiUser = { id: 0, name, phone, email, role: savedRole };
+        if (driver) await hydrateFromAuth(apiUser, driver);
+        router.replace("/driver");
+      } else {
+        router.replace("/");
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Could not create account. Please try again.";
       setError(msg);
@@ -88,6 +98,60 @@ export default function SignupScreen() {
           <Text style={[styles.heroSub, { color: colors.secondary }]}>
             Join Moasla and start your journey
           </Text>
+        </View>
+
+        {/* Role Picker */}
+        <View style={styles.roleSection}>
+          <Text style={[styles.roleLabel, { color: colors.foreground }]}>I want to join as</Text>
+          <View style={styles.roleRow}>
+            <Pressable
+              style={[
+                styles.roleCard,
+                {
+                  backgroundColor: role === "rider" ? colors.primary : colors.card,
+                  borderColor: role === "rider" ? colors.primary : colors.border,
+                },
+              ]}
+              onPress={() => setRole("rider")}
+            >
+              <Feather name="user" size={22} color={role === "rider" ? "#fff" : colors.mutedForeground} />
+              <Text style={[styles.roleCardTitle, { color: role === "rider" ? "#fff" : colors.foreground }]}>
+                Rider
+              </Text>
+              <Text style={[styles.roleCardSub, { color: role === "rider" ? "rgba(255,255,255,0.75)" : colors.mutedForeground }]}>
+                Book trips
+              </Text>
+              {role === "rider" && (
+                <View style={styles.roleCheck}>
+                  <Feather name="check-circle" size={16} color="#fff" />
+                </View>
+              )}
+            </Pressable>
+
+            <Pressable
+              style={[
+                styles.roleCard,
+                {
+                  backgroundColor: role === "driver" ? colors.primary : colors.card,
+                  borderColor: role === "driver" ? colors.primary : colors.border,
+                },
+              ]}
+              onPress={() => setRole("driver")}
+            >
+              <Feather name="truck" size={22} color={role === "driver" ? "#fff" : colors.mutedForeground} />
+              <Text style={[styles.roleCardTitle, { color: role === "driver" ? "#fff" : colors.foreground }]}>
+                Driver
+              </Text>
+              <Text style={[styles.roleCardSub, { color: role === "driver" ? "rgba(255,255,255,0.75)" : colors.mutedForeground }]}>
+                Drive & earn
+              </Text>
+              {role === "driver" && (
+                <View style={styles.roleCheck}>
+                  <Feather name="check-circle" size={16} color="#fff" />
+                </View>
+              )}
+            </Pressable>
+          </View>
         </View>
 
         <View style={[styles.card, { backgroundColor: colors.card }]}>
@@ -142,22 +206,6 @@ export default function SignupScreen() {
             </View>
           </View>
 
-          {/* Country */}
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.secondary }]}>Country</Text>
-            <View style={[styles.inputRow, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}>
-              <Feather name="globe" size={18} color={colors.mutedForeground} />
-              <TextInput
-                value={country}
-                onChangeText={setCountry}
-                placeholder="Your country"
-                placeholderTextColor={colors.mutedForeground}
-                style={[styles.input, { color: colors.foreground }]}
-                testID="country-input"
-              />
-            </View>
-          </View>
-
           {/* Password */}
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.secondary }]}>Password</Text>
@@ -194,7 +242,9 @@ export default function SignupScreen() {
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.btnText}>Create Account / إنشاء حساب</Text>
+              <Text style={styles.btnText}>
+                {role === "driver" ? "Join as Driver / انضم كسائق" : "Create Account / إنشاء حساب"}
+              </Text>
             )}
           </Pressable>
 
@@ -241,7 +291,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 24,
-    gap: 24,
+    gap: 20,
     alignItems: "center",
   },
   hero: {
@@ -269,6 +319,41 @@ const styles = StyleSheet.create({
   heroSub: {
     fontSize: 14,
     fontWeight: "500",
+  },
+  roleSection: {
+    width: "100%",
+    gap: 10,
+  },
+  roleLabel: {
+    fontSize: 15,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  roleRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  roleCard: {
+    flex: 1,
+    borderRadius: 16,
+    borderWidth: 2,
+    padding: 16,
+    alignItems: "center",
+    gap: 6,
+    position: "relative",
+  },
+  roleCardTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  roleCardSub: {
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  roleCheck: {
+    position: "absolute",
+    top: 8,
+    right: 8,
   },
   card: {
     width: "100%",

@@ -29,7 +29,7 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (phone: string, password: string) => Promise<AuthLoginResult>;
-  signup: (name: string, email: string, phone: string, password: string) => Promise<UserRole | null>;
+  signup: (name: string, email: string, phone: string, password: string, role: UserRole) => Promise<{ role: UserRole; driver: ApiDriver | null }>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => Promise<void>;
   updateRole: (role: UserRole) => Promise<AuthUpdateRoleResult>;
@@ -79,12 +79,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     email: string,
     phone: string,
     password: string,
-  ): Promise<UserRole | null> => {
-    const { user: apiUser, sessionToken } = await api.auth.signup({ name, email, phone, password });
+    role: UserRole,
+  ): Promise<{ role: UserRole; driver: ApiDriver | null }> => {
+    const { user: apiUser, sessionToken, driver } = await api.auth.signup({ name, email, phone, password, role });
     const u = buildUser(apiUser, sessionToken);
     await AsyncStorage.setItem(USER_KEY, JSON.stringify(u));
     setUser(u);
-    return apiUser.role;
+    return { role: apiUser.role as UserRole, driver };
   }, []);
 
   const logout = useCallback(async () => {

@@ -80,6 +80,7 @@ export const api = {
       phone: string;
       email?: string;
       password: string;
+      role: "rider" | "driver";
     }) =>
       request<{ user: ApiUser; sessionToken: string; driver: ApiDriver | null }>("/auth/signup", {
         method: "POST",

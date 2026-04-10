@@ -27,11 +27,29 @@ async function getUserByToken(authHeader: string | undefined) {
   return user ?? null;
 }
 
+async function createDriverRecord(userId: number, vehicleType?: string, station?: string, shift?: string) {
+  const existing = await db.select().from(driversTable).where(eq(driversTable.userId, userId)).limit(1);
+  if (existing.length > 0) return existing[0];
+  const vNum = "#" + Math.floor(1000 + Math.random() * 8999);
+  const [driver] = await db.insert(driversTable).values({
+    userId,
+    vehicleType: vehicleType ?? "microbus",
+    vehicleNumber: vNum,
+    station: station ?? "Ramses Square Central",
+    shift: shift ?? "morning",
+    approved: false,
+  }).returning();
+  return driver;
+}
+
 router.post("/signup", async (req, res) => {
   try {
-    const { name, phone, email, password } = req.body;
+    const { name, phone, email, password, role } = req.body;
     if (!name || !phone || !password) {
       return res.status(400).json({ error: "name, phone, and password are required" });
+    }
+    if (!role || (role !== "rider" && role !== "driver")) {
+      return res.status(400).json({ error: "role must be 'rider' or 'driver'" });
     }
 
     const existing = await db.select().from(usersTable).where(eq(usersTable.phone, phone)).limit(1);
@@ -48,62 +66,17 @@ router.post("/signup", async (req, res) => {
       email: email ?? null,
       passwordHash,
       sessionToken,
+      role,
     }).returning();
+
+    let driverRecord = null;
+    if (role === "driver") {
+      driverRecord = await createDriverRecord(user.id);
+    }
 
     return res.status(201).json({
       user: buildPublicUser(user),
       sessionToken,
-      driver: null,
-    });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-router.patch("/role", async (req, res) => {
-  try {
-    const user = await getUserByToken(req.headers.authorization);
-    if (!user) {
-      return res.status(401).json({ error: "Unauthorized: valid session token required" });
-    }
-
-    const { role, vehicleType, station, shift } = req.body;
-    if (!role || (role !== "rider" && role !== "driver")) {
-      return res.status(400).json({ error: "role must be 'rider' or 'driver'" });
-    }
-
-    const [updated] = await db
-      .update(usersTable)
-      .set({ role })
-      .where(eq(usersTable.id, user.id))
-      .returning();
-
-    if (!updated) {
-      return res.status(404).json({ error: "User not found" });
-    }
-
-    let driverRecord = null;
-    if (role === "driver") {
-      const existing = await db.select().from(driversTable).where(eq(driversTable.userId, user.id)).limit(1);
-      if (existing.length === 0) {
-        const vNum = "#" + Math.floor(1000 + Math.random() * 8999);
-        const [driver] = await db.insert(driversTable).values({
-          userId: user.id,
-          vehicleType: vehicleType ?? "microbus",
-          vehicleNumber: vNum,
-          station: station ?? "Ramses Square Central",
-          shift: shift ?? "morning",
-          approved: false,
-        }).returning();
-        driverRecord = driver;
-      } else {
-        driverRecord = existing[0];
-      }
-    }
-
-    return res.json({
-      user: buildPublicUser(updated),
       driver: driverRecord,
     });
   } catch (err) {

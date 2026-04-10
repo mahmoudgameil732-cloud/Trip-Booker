@@ -63,21 +63,15 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     const inDriverFlow = seg === "driver";
     const inPublicAuthScreen = seg === "login" || seg === "signup" || seg === "splash";
-    const inRoleSelectScreen = seg === "role-select";
     const inProtectedRiderScreen =
-      !inPublicAuthScreen && !inRoleSelectScreen && !inDriverFlow && seg !== undefined;
+      !inPublicAuthScreen && !inDriverFlow && seg !== undefined && seg !== "role-select";
 
     if (inDriverFlow) return;
 
-    if (inRoleSelectScreen) {
-      if (!user) router.replace("/login");
-      return;
-    }
-
     if (!user && inProtectedRiderScreen) {
       router.replace(isFirstLaunch ? "/splash" : "/login");
-    } else if (user && !user.role && !inPublicAuthScreen) {
-      router.replace("/role-select");
+    } else if (user && user.role === "driver" && !inDriverFlow && !inPublicAuthScreen) {
+      router.replace("/driver");
     } else if (user && user.role && inPublicAuthScreen) {
       if (user.role === "driver") {
         router.replace("/driver");
