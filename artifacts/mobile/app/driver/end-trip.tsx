@@ -29,7 +29,7 @@ export default function DriverEndTripScreen() {
 
   function handleEndTrip() {
     endTrip();
-    router.replace("/(driver-tabs)/" as "/");
+    router.replace("/driver");
   }
 
   return (
@@ -174,7 +174,7 @@ export default function DriverEndTripScreen() {
       </Pressable>
 
       <Pressable
-        onPress={() => router.replace("/(driver-tabs)/" as "/")}
+        onPress={() => router.replace("/driver")}
         style={({ pressed }) => [styles.dashboardBtn, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
       >
         <Text style={[styles.dashboardBtnText, { color: colors.mutedForeground }]}>Back to Dashboard</Text>

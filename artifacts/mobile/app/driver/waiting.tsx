@@ -48,7 +48,7 @@ export default function DriverWaitingScreen() {
 
   async function handleLogout() {
     await logout();
-    router.replace("/driver-splash");
+    router.replace("/driver/splash");
   }
 
   return (

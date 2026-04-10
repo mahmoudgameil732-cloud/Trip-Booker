@@ -1,7 +1,6 @@
 import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
-import { AdminAuthProvider, useAdminAuth } from "@/context/AdminAuthContext";
+import { AdminAuthProvider } from "@/context/AdminAuthContext";
 import Layout from "@/components/Layout";
-import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import DriversApproval from "@/pages/DriversApproval";
 import DriversManagement from "@/pages/DriversManagement";
@@ -22,30 +21,6 @@ import ActivityLog from "@/pages/ActivityLog";
 import Settings from "@/pages/Settings";
 
 function AppRoutes() {
-  const { admin, isLoading } = useAdminAuth();
-
-  if (isLoading) {
-    return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--background)" }}>
-        <div style={{ textAlign: "center", color: "var(--muted-foreground)" }}>
-          <div style={{ width: 44, height: 44, background: "var(--primary)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}>
-            <span className="material-symbols-outlined" style={{ color: "#fff", fontSize: 24 }}>directions_bus</span>
-          </div>
-          Loading Muasla Admin...
-        </div>
-      </div>
-    );
-  }
-
-  if (!admin) {
-    return (
-      <Switch>
-        <Route path="/login" component={Login} />
-        <Route><Redirect to="/login" /></Route>
-      </Switch>
-    );
-  }
-
   return (
     <Layout>
       <Switch>

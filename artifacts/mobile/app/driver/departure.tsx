@@ -24,7 +24,7 @@ export default function DriverDepartureScreen() {
 
   function handleDepart() {
     startTrip();
-    router.replace("/driver-trip-active");
+    router.replace("/driver/trip-active");
   }
 
   const occupancy = activeTrip?.bookedSeats ?? 9;

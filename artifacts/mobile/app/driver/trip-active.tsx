@@ -134,7 +134,7 @@ export default function DriverTripActiveScreen() {
             styles.quickActionBtn,
             { backgroundColor: colors.surfaceContainerLow, opacity: pressed ? 0.8 : 1 },
           ]}
-          onPress={() => router.push("/(driver-tabs)/trips")}
+          onPress={() => router.push("/driver/trips")}
         >
           <Feather name="list" size={20} color={colors.primary} />
           <Text style={[styles.quickActionText, { color: colors.foreground }]}>Seat Map</Text>
@@ -152,7 +152,7 @@ export default function DriverTripActiveScreen() {
 
       {/* End Trip */}
       <Pressable
-        onPress={() => router.push("/driver-end-trip")}
+        onPress={() => router.push("/driver/end-trip")}
         style={({ pressed }) => [styles.endTripBtn, { borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
       >
         <Feather name="check-circle" size={18} color={colors.primary} />

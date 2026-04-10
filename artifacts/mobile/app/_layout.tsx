@@ -36,6 +36,7 @@ const oldInputRender = (TextInput as { defaultProps?: Record<string, unknown> })
   ...oldInputRender,
   style: [{ fontFamily: "Manrope_400Regular" }, (oldInputRender.style as object | undefined)],
 };
+
 const FIRST_LAUNCH_KEY = "@muasla_first_launch_done";
 
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -58,33 +59,18 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoading || !firstLaunchChecked) return;
 
-    const publicAuthScreens = new Set(["login", "signup", "splash"]);
-    const driverScreens = new Set([
-      "driver-splash",
-      "driver-login",
-      "driver-signup",
-      "driver-waiting",
-      "(driver-tabs)",
-      "driver-shift",
-      "driver-queue",
-      "driver-departure",
-      "driver-trip-active",
-      "driver-end-trip",
-    ]);
-
     const seg = segments[0] as string | undefined;
-    const inDriverScreen = driverScreens.has(seg ?? "");
-    const inPublicAuthScreen = publicAuthScreens.has(seg ?? "");
+
+    const inDriverFlow = seg === "driver";
+    const inPublicAuthScreen = seg === "login" || seg === "signup" || seg === "splash";
     const inRoleSelectScreen = seg === "role-select";
     const inProtectedRiderScreen =
-      !inPublicAuthScreen && !inRoleSelectScreen && !inDriverScreen && seg !== undefined;
+      !inPublicAuthScreen && !inRoleSelectScreen && !inDriverFlow && seg !== undefined;
 
-    if (inDriverScreen) return;
+    if (inDriverFlow) return;
 
     if (inRoleSelectScreen) {
-      if (!user) {
-        router.replace("/login");
-      }
+      if (!user) router.replace("/login");
       return;
     }
 
@@ -94,7 +80,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       router.replace("/role-select");
     } else if (user && user.role && inPublicAuthScreen) {
       if (user.role === "driver") {
-        router.replace("/(driver-tabs)/" as "/");
+        router.replace("/driver");
       } else {
         router.replace("/");
       }
@@ -109,10 +95,14 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="(driver-tabs)" />
+      {/* Shared auth screens */}
+      <Stack.Screen name="splash" />
       <Stack.Screen name="login" />
       <Stack.Screen name="signup" />
+      <Stack.Screen name="role-select" />
+
+      {/* Rider flow */}
+      <Stack.Screen name="(tabs)" />
       <Stack.Screen name="trip-results" />
       <Stack.Screen name="booking-details" />
       <Stack.Screen name="payment" />
@@ -121,17 +111,10 @@ function RootLayoutNav() {
       <Stack.Screen name="live-tracking" />
       <Stack.Screen name="booking-detail" />
       <Stack.Screen name="rating" />
-      <Stack.Screen name="splash" />
-      <Stack.Screen name="role-select" />
       <Stack.Screen name="seat-selection" />
-      <Stack.Screen name="driver-login" />
-      <Stack.Screen name="driver-signup" />
-      <Stack.Screen name="driver-waiting" />
-      <Stack.Screen name="driver-shift" />
-      <Stack.Screen name="driver-departure" />
-      <Stack.Screen name="driver-trip-active" />
-      <Stack.Screen name="driver-end-trip" />
-      <Stack.Screen name="driver-splash" />
+
+      {/* Driver flow — entire flow lives under /driver/* */}
+      <Stack.Screen name="driver" />
     </Stack>
   );
 }

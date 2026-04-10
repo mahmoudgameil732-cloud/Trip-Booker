@@ -43,7 +43,7 @@ export default function DriverShiftScreen() {
   function handleStartShift() {
     updateShift(selectedShift);
     joinQueue();
-    router.replace("/(driver-tabs)/queue");
+    router.replace("/driver/queue");
   }
 
   return (

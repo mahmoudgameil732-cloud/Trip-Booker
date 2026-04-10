@@ -61,7 +61,7 @@ export default function DriverSplashScreen() {
         {/* CTA Buttons */}
         <View style={styles.actions}>
           <Pressable
-            onPress={() => router.push("/driver-signup")}
+            onPress={() => router.push("/driver/signup")}
             style={({ pressed }) => [styles.primaryBtn, { opacity: pressed ? 0.9 : 1 }]}
           >
             <Feather name="truck" size={18} color="#001f4e" />
@@ -71,7 +71,7 @@ export default function DriverSplashScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => router.push("/driver-login")}
+            onPress={() => router.push("/driver/login")}
             style={({ pressed }) => [styles.secondaryBtn, { opacity: pressed ? 0.85 : 1 }]}
           >
             <Text style={styles.secondaryBtnText}>

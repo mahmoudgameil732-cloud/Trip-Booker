@@ -30,7 +30,7 @@ export default function DriverProfileScreen() {
 
   async function handleLogout() {
     await logout();
-    router.replace("/driver-splash");
+    router.replace("/driver/splash");
   }
 
   const initials = driver?.name
@@ -123,10 +123,10 @@ export default function DriverProfileScreen() {
       {/* Actions Menu */}
       <View style={styles.menuList}>
         {[
-          { icon: "clock" as const, label: "Change Shift", sub: "Update your working hours", route: "/driver-shift" as const },
-          { icon: "bar-chart-2" as const, label: "Earnings Report", sub: "View your daily earnings", route: "/driver-end-trip" as const },
-          { icon: "settings" as const, label: "Preferences", sub: "Language, notifications & more", route: "/driver-shift" as const },
-          { icon: "shield" as const, label: "Safety & Support", sub: "Emergency contacts & help", route: "/driver-shift" as const },
+          { icon: "clock" as const, label: "Change Shift", sub: "Update your working hours", route: "/driver/shift" as const },
+          { icon: "bar-chart-2" as const, label: "Earnings Report", sub: "View your daily earnings", route: "/driver/end-trip" as const },
+          { icon: "settings" as const, label: "Preferences", sub: "Language, notifications & more", route: "/driver/shift" as const },
+          { icon: "shield" as const, label: "Safety & Support", sub: "Emergency contacts & help", route: "/driver/shift" as const },
         ].map((item) => (
           <Pressable
             key={item.label}

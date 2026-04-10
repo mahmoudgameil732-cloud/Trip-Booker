@@ -47,7 +47,7 @@ export default function LoginScreen() {
         router.replace("/role-select");
       } else if (role === "driver") {
         if (driver) await hydrateFromAuth(apiUser, driver);
-        router.replace("/(driver-tabs)/" as "/");
+        router.replace("/driver");
       } else {
         router.replace("/");
       }

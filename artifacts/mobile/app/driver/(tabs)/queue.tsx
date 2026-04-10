@@ -154,7 +154,7 @@ export default function DriverQueueScreen() {
               </View>
             </View>
             <Pressable
-              onPress={() => router.push("/driver-departure")}
+              onPress={() => router.push("/driver/departure")}
               style={({ pressed }) => [
                 styles.primaryBtn,
                 { backgroundColor: "#16a34a", opacity: pressed ? 0.88 : 1 },
@@ -175,7 +175,7 @@ export default function DriverQueueScreen() {
               You have left the queue. Complete your trip to re-join.
             </Text>
             <Pressable
-              onPress={() => router.push("/driver-trip-active")}
+              onPress={() => router.push("/driver/trip-active")}
               style={({ pressed }) => [
                 styles.viewTripBtn,
                 { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },

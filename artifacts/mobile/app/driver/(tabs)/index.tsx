@@ -56,7 +56,7 @@ export default function DriverHomeScreen() {
         {/* Start / Active shift CTA */}
         {!isOnShift ? (
           <Pressable
-            onPress={() => router.push("/driver-shift")}
+            onPress={() => router.push("/driver/shift")}
             style={({ pressed }) => [
               styles.startShiftBtn,
               { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
@@ -72,7 +72,7 @@ export default function DriverHomeScreen() {
           </Pressable>
         ) : tripActive ? (
           <Pressable
-            onPress={() => router.push("/driver-trip-active")}
+            onPress={() => router.push("/driver/trip-active")}
             style={({ pressed }) => [
               styles.activeTripBtn,
               { backgroundColor: "#16a34a", opacity: pressed ? 0.88 : 1 },
@@ -87,7 +87,7 @@ export default function DriverHomeScreen() {
           </Pressable>
         ) : (
           <Pressable
-            onPress={() => router.push("/driver-departure")}
+            onPress={() => router.push("/driver/departure")}
             style={({ pressed }) => [
               styles.activeTripBtn,
               { backgroundColor: colors.primaryContainer, opacity: pressed ? 0.88 : 1 },
@@ -142,7 +142,7 @@ export default function DriverHomeScreen() {
             </View>
           </View>
           <Pressable
-            onPress={() => router.push("/driver-shift")}
+            onPress={() => router.push("/driver/shift")}
             style={({ pressed }) => [styles.changeShiftBtn, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
           >
             <Text style={[styles.changeShiftText, { color: colors.primary }]}>Change Shift</Text>
@@ -153,10 +153,10 @@ export default function DriverHomeScreen() {
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Quick Actions</Text>
         <View style={styles.actionsGrid}>
           {[
-            { icon: "list" as const, label: "View Queue", sub: queue.status === "idle" ? "Not in queue" : `Position #${queue.position}`, route: "/(driver-tabs)/queue" as const },
-            { icon: "navigation" as const, label: "Active Trip", sub: activeTrip ? activeTrip.route : "No active trip", route: "/driver-trip-active" as const },
-            { icon: "dollar-sign" as const, label: "Earnings", sub: "Today's summary", route: "/driver-end-trip" as const },
-            { icon: "user" as const, label: "My Profile", sub: "View & edit", route: "/(driver-tabs)/profile" as const },
+            { icon: "list" as const, label: "View Queue", sub: queue.status === "idle" ? "Not in queue" : `Position #${queue.position}`, route: "/driver/queue" as const },
+            { icon: "navigation" as const, label: "Active Trip", sub: activeTrip ? activeTrip.route : "No active trip", route: "/driver/trip-active" as const },
+            { icon: "dollar-sign" as const, label: "Earnings", sub: "Today's summary", route: "/driver/end-trip" as const },
+            { icon: "user" as const, label: "My Profile", sub: "View & edit", route: "/driver/profile" as const },
           ].map((action) => (
             <Pressable
               key={action.label}

@@ -41,7 +41,7 @@ export default function DriverLoginScreen() {
     const ok = await login(phone, password);
     setLoading(false);
     if (ok) {
-      router.replace("/(driver-tabs)/" as "/");
+      router.replace("/driver");
     } else {
       setError("Invalid credentials. Please try again.");
     }
@@ -61,7 +61,7 @@ export default function DriverLoginScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Back */}
-        <Pressable onPress={() => router.replace("/driver-splash")} style={styles.backBtn} hitSlop={12}>
+        <Pressable onPress={() => router.replace("/driver/splash")} style={styles.backBtn} hitSlop={12}>
           <Feather name="arrow-left" size={22} color={colors.primary} />
         </Pressable>
 
@@ -148,7 +148,7 @@ export default function DriverLoginScreen() {
             New to the Moasla fleet?
           </Text>
           <Pressable
-            onPress={() => router.push("/driver-signup")}
+            onPress={() => router.push("/driver/signup")}
             style={({ pressed }) => [styles.signupBtn, { borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
           >
             <Feather name="user-plus" size={16} color={colors.primary} />

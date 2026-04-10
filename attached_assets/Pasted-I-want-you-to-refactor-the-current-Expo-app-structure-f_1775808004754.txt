@@ -1,0 +1,140 @@
+I want you to refactor the current Expo app structure for Muasla | مواصلة.
+
+IMPORTANT:
+- Rider and Driver must be completely separate flows
+- Do NOT nest Rider screens inside Driver flow or Driver screens inside Rider flow
+- The only connection between Rider and Driver should be the shared database/backend
+- I want a clean architecture
+
+================================
+1) REMOVE ADMIN LOGIN FOR NOW
+================================
+
+For now, remove or bypass Admin login completely.
+
+Requirements:
+- Admin panel should open directly without login
+- No email/password required for Admin for now
+- Keep Admin as a separate panel/screen structure
+- This is temporary for development/testing only
+
+================================
+2) SEPARATE RIDER AND DRIVER FLOWS
+================================
+
+I want Rider and Driver to be two independent app flows.
+
+Rider flow:
+- Splash
+- Login / Signup
+- Rider Home
+- Search / Route selection
+- Trip results
+- Seat selection
+- Payment
+- Ticket
+- My bookings
+- Notifications
+- Profile
+
+Driver flow:
+- Splash
+- Login / Signup
+- Waiting approval
+- Driver Home
+- Shift
+- Queue
+- Trips / Bookings
+- Notifications
+- Profile
+
+Requirements:
+- Rider screens must not appear inside Driver flow
+- Driver screens must not appear inside Rider flow
+- Separate navigation stacks for each role
+- Separate folders/files for each role
+- Separate bottom tabs if needed
+- Shared theme/components are okay
+- Shared backend/database is okay
+- Shared auth/database models are okay
+- But UI flows must remain fully separate
+
+================================
+3) ROLE SELECTION ONLY AT ENTRY
+================================
+
+At app entry:
+- Show Welcome screen
+- Then Login / Signup
+- Then user chooses role:
+  - Rider
+  - Driver
+
+After role selection:
+- Navigate only into that role’s own flow
+
+Do NOT mix them after that.
+
+================================
+4) SHARED DATABASE ONLY
+================================
+
+The only connection between Rider and Driver should be through database/backend.
+
+Examples:
+- Rider creates booking -> stored in DB
+- Driver reads assigned bookings from DB
+- Driver updates trip status -> Rider sees status from DB
+
+But:
+- no shared mixed UI flow
+- no combined rider/driver dashboard
+- no rider screens inside driver navigation
+- no driver screens inside rider navigation
+
+================================
+5) CLEAN PROJECT STRUCTURE
+================================
+
+Please reorganize the project clearly, for example:
+
+- app/
+  - rider/
+  - driver/
+  - admin/
+- components/
+  - shared/
+- services/
+- database/
+- navigation/
+  - riderNavigation
+  - driverNavigation
+  - adminNavigation
+
+Use any equivalent clean structure, but keep Rider and Driver separated.
+
+================================
+6) FIX ACCESS ISSUES
+================================
+
+I currently cannot access or test properly because of login/email issues.
+
+For development:
+- simplify access
+- make Rider and Driver login easy to test
+- use clear demo/test credentials if needed
+- no blocking auth issues that stop me from opening the app
+
+================================
+7) OUTPUT
+================================
+
+Show me:
+- how Rider flow was separated
+- how Driver flow was separated
+- how Admin was made direct-access for now
+- what files/folders were reorganized
+- how database remains shared between both roles
+
+Do NOT just explain.
+Actually refactor the app structure accordingly.

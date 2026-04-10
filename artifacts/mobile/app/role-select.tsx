@@ -37,7 +37,7 @@ export default function RoleSelectScreen() {
       const { user: apiUser, driver } = await updateRole(selected);
       if (selected === "driver") {
         if (driver) await hydrateFromAuth(apiUser, driver);
-        router.replace("/(driver-tabs)/" as "/");
+        router.replace("/driver");
       } else {
         router.replace("/");
       }

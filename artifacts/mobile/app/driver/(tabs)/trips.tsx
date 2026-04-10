@@ -51,7 +51,7 @@ export default function DriverTripsScreen() {
         <View style={styles.header}>
           <Text style={[styles.pageTitle, { color: colors.foreground }]}>Live Booking</Text>
           <Pressable
-            onPress={() => router.push("/driver-trip-active")}
+            onPress={() => router.push("/driver/trip-active")}
             style={({ pressed }) => [styles.viewMapBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
           >
             <Feather name="map" size={14} color="#fff" />
@@ -149,14 +149,14 @@ export default function DriverTripsScreen() {
         {/* Action buttons */}
         <View style={styles.actions}>
           <Pressable
-            onPress={() => router.push("/driver-departure")}
+            onPress={() => router.push("/driver/departure")}
             style={({ pressed }) => [styles.actionBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 }]}
           >
             <Feather name="send" size={18} color="#fff" />
             <Text style={styles.actionBtnText}>Depart Station</Text>
           </Pressable>
           <Pressable
-            onPress={() => router.push("/driver-end-trip")}
+            onPress={() => router.push("/driver/end-trip")}
             style={({ pressed }) => [
               styles.actionBtnOutline,
               { borderColor: colors.border, opacity: pressed ? 0.8 : 1 },

@@ -56,7 +56,7 @@ export default function DriverSignupScreen() {
     setError("");
     await signup({ name, phone, email, password, country, station, vehicleType, shift });
     setLoading(false);
-    router.replace("/driver-waiting");
+    router.replace("/driver/waiting");
   }
 
   type FeatherName = React.ComponentProps<typeof Feather>["name"];
@@ -287,7 +287,7 @@ export default function DriverSignupScreen() {
 
         <Text style={[styles.loginLink, { color: colors.mutedForeground }]}>
           Already approved?{" "}
-          <Text style={{ color: colors.primary, fontWeight: "700" }} onPress={() => router.replace("/driver-login")}>
+          <Text style={{ color: colors.primary, fontWeight: "700" }} onPress={() => router.replace("/driver/login")}>
             Sign in
           </Text>
         </Text>
