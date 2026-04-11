@@ -85,6 +85,34 @@ router.post("/signup", async (req, res) => {
   }
 });
 
+router.patch("/role", async (req, res) => {
+  try {
+    const user = await getUserByToken(req.headers.authorization);
+    if (!user) return res.status(401).json({ error: "Unauthorized" });
+
+    const { role, vehicleType, station, shift } = req.body;
+    if (!role || (role !== "rider" && role !== "driver")) {
+      return res.status(400).json({ error: "role must be 'rider' or 'driver'" });
+    }
+
+    const [updated] = await db
+      .update(usersTable)
+      .set({ role })
+      .where(eq(usersTable.id, user.id))
+      .returning();
+
+    let driverRecord = null;
+    if (role === "driver") {
+      driverRecord = await createDriverRecord(updated.id, vehicleType, station, shift);
+    }
+
+    return res.json({ user: buildPublicUser(updated), driver: driverRecord });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.post("/login", async (req, res) => {
   try {
     const { phone, password } = req.body;
