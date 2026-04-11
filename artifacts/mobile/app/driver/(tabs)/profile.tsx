@@ -1,7 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -11,6 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAuth } from "@/context/AuthContext";
 import { useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -23,14 +26,54 @@ const SHIFT_LABELS: Record<string, string> = {
 export default function DriverProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { driver, logout } = useDriver();
+  const { driver, logout: driverLogout } = useDriver();
+  const { logout: authLogout, updateRole } = useAuth();
+  const [switchingRole, setSwitchingRole] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 : insets.bottom + 84;
 
   async function handleLogout() {
-    await logout();
-    router.replace("/driver/splash");
+    if (Platform.OS === "web") {
+      setLoggingOut(true);
+      try {
+        await driverLogout();
+        await authLogout();
+        router.replace("/login");
+      } finally {
+        setLoggingOut(false);
+      }
+      return;
+    }
+    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign Out",
+        style: "destructive",
+        onPress: async () => {
+          setLoggingOut(true);
+          try {
+            await driverLogout();
+            await authLogout();
+            router.replace("/login");
+          } finally {
+            setLoggingOut(false);
+          }
+        },
+      },
+    ]);
+  }
+
+  async function handleSwitchToRider() {
+    setSwitchingRole(true);
+    try {
+      await updateRole("rider");
+      // AuthGate will automatically redirect to "/" once role changes
+    } catch {
+      Alert.alert("Error", "Could not switch to Rider. Please try again.");
+      setSwitchingRole(false);
+    }
   }
 
   const initials = driver?.name
@@ -148,28 +191,48 @@ export default function DriverProfileScreen() {
         ))}
       </View>
 
-      {/* Switch to Rider */}
-      <Pressable
-        onPress={() => router.replace("/")}
-        style={({ pressed }) => [
-          styles.switchBtn,
-          { backgroundColor: colors.secondaryContainer, opacity: pressed ? 0.85 : 1 },
-        ]}
-      >
-        <Feather name="refresh-cw" size={16} color={colors.primary} />
-        <Text style={[styles.switchBtnText, { color: colors.primary }]}>Switch to Rider App</Text>
-      </Pressable>
+      {/* Switch Role */}
+      <View style={[styles.roleSection, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.border }]}>
+        <Text style={[styles.roleSectionTitle, { color: colors.onSurfaceVariant }]}>Switch Role</Text>
+        <Pressable
+          onPress={handleSwitchToRider}
+          disabled={switchingRole}
+          style={({ pressed }) => [
+            styles.switchBtn,
+            { backgroundColor: colors.secondaryContainer, opacity: pressed || switchingRole ? 0.7 : 1 },
+          ]}
+        >
+          {switchingRole ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <Feather name="user" size={16} color={colors.primary} />
+          )}
+          <Text style={[styles.switchBtnText, { color: colors.primary }]}>
+            {switchingRole ? "Switching..." : "Switch to Rider"}
+          </Text>
+        </Pressable>
+        <Text style={[styles.switchNote, { color: colors.mutedForeground }]}>
+          Your driver account and data will be preserved.
+        </Text>
+      </View>
 
       {/* Logout */}
       <Pressable
         onPress={handleLogout}
+        disabled={loggingOut}
         style={({ pressed }) => [
           styles.logoutBtn,
-          { borderColor: colors.destructive, opacity: pressed ? 0.7 : 1 },
+          { borderColor: colors.destructive, opacity: pressed || loggingOut ? 0.7 : 1 },
         ]}
       >
-        <Feather name="log-out" size={16} color={colors.destructive} />
-        <Text style={[styles.logoutText, { color: colors.destructive }]}>Sign Out</Text>
+        {loggingOut ? (
+          <ActivityIndicator size="small" color={colors.destructive} />
+        ) : (
+          <Feather name="log-out" size={16} color={colors.destructive} />
+        )}
+        <Text style={[styles.logoutText, { color: colors.destructive }]}>
+          {loggingOut ? "Signing out..." : "Sign Out"}
+        </Text>
       </Pressable>
     </ScrollView>
   );
@@ -220,6 +283,14 @@ const styles = StyleSheet.create({
   menuIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   menuLabel: { fontSize: 15, fontWeight: "700" },
   menuSub: { fontSize: 12, fontWeight: "400", marginTop: 2 },
+  roleSection: {
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    gap: 10,
+  },
+  roleSectionTitle: { fontSize: 11, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
   switchBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -227,9 +298,9 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 14,
     borderRadius: 14,
-    marginBottom: 10,
   },
   switchBtnText: { fontSize: 15, fontWeight: "700" },
+  switchNote: { fontSize: 12, fontWeight: "400", textAlign: "center" },
   logoutBtn: {
     flexDirection: "row",
     alignItems: "center",

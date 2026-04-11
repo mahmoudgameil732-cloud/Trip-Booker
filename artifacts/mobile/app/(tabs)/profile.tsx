@@ -2,8 +2,9 @@ import { Feather } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Platform,
   Pressable,
@@ -15,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/context/AuthContext";
+import { useDriver } from "@/context/DriverContext";
 import { useBookings } from "@/context/BookingContext";
 import { useColors } from "@/hooks/useColors";
 import type { AppColors } from "@/types/colors";
@@ -74,8 +76,10 @@ function MenuItem({
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user, logout } = useAuth();
+  const { user, logout, updateRole } = useAuth();
+  const { hydrateFromAuth } = useDriver();
   const { bookings } = useBookings();
+  const [switchingRole, setSwitchingRole] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = TAB_BAR_HEIGHT + (Platform.OS === "web" ? 0 : insets.bottom || 34);
@@ -110,6 +114,18 @@ export default function ProfileScreen() {
         },
       },
     ]);
+  };
+
+  const handleSwitchToDriver = async () => {
+    setSwitchingRole(true);
+    try {
+      const { user: apiUser, driver } = await updateRole("driver");
+      if (driver) await hydrateFromAuth(apiUser, driver);
+      // AuthGate will automatically redirect to "/driver" once role changes
+    } catch {
+      Alert.alert("Error", "Could not switch to Driver. Please try again.");
+      setSwitchingRole(false);
+    }
   };
 
   return (
@@ -182,6 +198,36 @@ export default function ProfileScreen() {
             onPress={() => router.push("/notifications")}
             colors={colors}
           />
+        </View>
+
+        {/* Switch Role Section */}
+        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Role</Text>
+        <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Pressable
+            onPress={handleSwitchToDriver}
+            disabled={switchingRole}
+            style={({ pressed }) => [
+              styles.menuItem,
+              { backgroundColor: colors.card, opacity: pressed || switchingRole ? 0.7 : 1 },
+            ]}
+          >
+            <View style={[styles.menuIcon, { backgroundColor: "#e8f0fe" }]}>
+              {switchingRole ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <Feather name="truck" size={18} color={colors.primary} />
+              )}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.menuLabel, { color: colors.foreground }]}>
+                {switchingRole ? "Switching to Driver..." : "Switch to Driver"}
+              </Text>
+              <Text style={[styles.menuSub, { color: colors.mutedForeground }]}>
+                Access your driver dashboard
+              </Text>
+            </View>
+            {!switchingRole && <Feather name="chevron-right" size={18} color={colors.mutedForeground} />}
+          </Pressable>
         </View>
 
         {/* Support Section */}

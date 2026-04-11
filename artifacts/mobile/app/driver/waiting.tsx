@@ -1,7 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -11,6 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAuth } from "@/context/AuthContext";
 import { useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -41,14 +43,22 @@ const STEPS = [
 export default function DriverWaitingScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { driver, logout } = useDriver();
+  const { driver, logout: driverLogout } = useDriver();
+  const { logout: authLogout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom || 24;
 
   async function handleLogout() {
-    await logout();
-    router.replace("/driver/splash");
+    setLoggingOut(true);
+    try {
+      await driverLogout();
+      await authLogout();
+      router.replace("/login");
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   return (
@@ -170,9 +180,14 @@ export default function DriverWaitingScreen() {
       {/* Logout */}
       <Pressable
         onPress={handleLogout}
-        style={({ pressed }) => [styles.logoutBtn, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
+        disabled={loggingOut}
+        style={({ pressed }) => [styles.logoutBtn, { borderColor: colors.border, opacity: pressed || loggingOut ? 0.7 : 1 }]}
       >
-        <Feather name="log-out" size={16} color={colors.mutedForeground} />
+        {loggingOut ? (
+          <ActivityIndicator size="small" color={colors.mutedForeground} />
+        ) : (
+          <Feather name="log-out" size={16} color={colors.mutedForeground} />
+        )}
         <Text style={[styles.logoutText, { color: colors.mutedForeground }]}>Sign Out</Text>
       </Pressable>
     </ScrollView>

@@ -63,20 +63,33 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     const inDriverFlow = seg === "driver";
     const inPublicAuthScreen = seg === "login" || seg === "signup" || seg === "splash";
-    const inProtectedRiderScreen =
-      !inPublicAuthScreen && !inDriverFlow && seg !== undefined && seg !== "role-select";
+    const inRoleSelect = seg === "role-select";
+    const inProtectedScreen = !inPublicAuthScreen && !inRoleSelect && seg !== undefined;
 
-    if (inDriverFlow) return;
+    if (!user) {
+      // Not logged in — protect all non-public screens (including driver flow)
+      if (inProtectedScreen) {
+        router.replace(isFirstLaunch ? "/splash" : "/login");
+      }
+      return;
+    }
 
-    if (!user && inProtectedRiderScreen) {
-      router.replace(isFirstLaunch ? "/splash" : "/login");
-    } else if (user && user.role === "driver" && !inDriverFlow && !inPublicAuthScreen) {
-      router.replace("/driver");
-    } else if (user && user.role && inPublicAuthScreen) {
-      if (user.role === "driver") {
+    if (user.role === "driver") {
+      // Driver users should always be in driver flow
+      if (inPublicAuthScreen || (!inDriverFlow && inProtectedScreen)) {
         router.replace("/driver");
-      } else {
+      }
+    } else if (user.role === "rider") {
+      // Rider users should always be in rider flow
+      if (inPublicAuthScreen) {
         router.replace("/");
+      } else if (inDriverFlow) {
+        router.replace("/");
+      }
+    } else {
+      // Role not set yet — send to role selection
+      if (!inRoleSelect && !inPublicAuthScreen) {
+        router.replace("/role-select");
       }
     }
   }, [user, isLoading, segments, firstLaunchChecked, isFirstLaunch]);
@@ -107,7 +120,7 @@ function RootLayoutNav() {
       <Stack.Screen name="rating" />
       <Stack.Screen name="seat-selection" />
 
-      {/* Driver flow — entire flow lives under /driver/* */}
+      {/* Driver flow — lives under /driver/* */}
       <Stack.Screen name="driver" />
     </Stack>
   );
