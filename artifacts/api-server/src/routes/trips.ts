@@ -1,8 +1,18 @@
 import { Router } from "express";
-import { db, tripsTable, routesTable, driversTable, usersTable, bookingsTable } from "@workspace/db";
+import { db, tripsTable, routesTable, stationsTable, driversTable, usersTable, bookingsTable } from "@workspace/db";
 import { eq, and, or, ilike } from "drizzle-orm";
 
 const router = Router();
+
+router.get("/stations", async (_req, res) => {
+  try {
+    const stations = await db.select().from(stationsTable).orderBy(stationsTable.city, stationsTable.name);
+    return res.json(stations);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
 
 router.get("/", async (req, res) => {
   try {
@@ -12,6 +22,10 @@ router.get("/", async (req, res) => {
       .select({
         id: tripsTable.id,
         departureTime: tripsTable.departureTime,
+        arrivalTime: tripsTable.arrivalTime,
+        shiftPeriod: tripsTable.shiftPeriod,
+        vehicleLabel: tripsTable.vehicleLabel,
+        direction: tripsTable.direction,
         status: tripsTable.status,
         totalSeats: tripsTable.totalSeats,
         routeId: tripsTable.routeId,
@@ -20,6 +34,7 @@ router.get("/", async (req, res) => {
         toCity: routesTable.toCity,
         price: routesTable.price,
         durationMinutes: routesTable.durationMinutes,
+        loadingMinutes: routesTable.loadingMinutes,
         driverName: usersTable.name,
       })
       .from(tripsTable)
@@ -30,9 +45,13 @@ router.get("/", async (req, res) => {
 
     const filtered = allTrips.filter((t) => {
       if (!from && !to) return true;
-      const fromMatch = !from || (t.fromCity ?? "").toLowerCase().includes(from.toLowerCase());
-      const toMatch = !to || (t.toCity ?? "").toLowerCase().includes(to.toLowerCase());
-      return fromMatch && toMatch;
+      const fc = (t.fromCity ?? "").toLowerCase();
+      const tc = (t.toCity ?? "").toLowerCase();
+      const fromQ = (from ?? "").toLowerCase();
+      const toQ = (to ?? "").toLowerCase();
+      const forwardMatch = (!from || fc.includes(fromQ)) && (!to || tc.includes(toQ));
+      const reverseMatch = (!from || tc.includes(fromQ)) && (!to || fc.includes(toQ));
+      return forwardMatch || reverseMatch;
     });
 
     const withBookings = await Promise.all(
@@ -46,7 +65,7 @@ router.get("/", async (req, res) => {
       })
     );
 
-    return res.json(withBookings);
+    return res.json(withBookings.sort((a, b) => a.departureTime.localeCompare(b.departureTime)));
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Internal server error" });
@@ -62,6 +81,10 @@ router.get("/:id", async (req, res) => {
       .select({
         id: tripsTable.id,
         departureTime: tripsTable.departureTime,
+        arrivalTime: tripsTable.arrivalTime,
+        shiftPeriod: tripsTable.shiftPeriod,
+        vehicleLabel: tripsTable.vehicleLabel,
+        direction: tripsTable.direction,
         status: tripsTable.status,
         totalSeats: tripsTable.totalSeats,
         routeName: routesTable.name,
@@ -69,6 +92,7 @@ router.get("/:id", async (req, res) => {
         toCity: routesTable.toCity,
         price: routesTable.price,
         durationMinutes: routesTable.durationMinutes,
+        loadingMinutes: routesTable.loadingMinutes,
         driverName: usersTable.name,
         driverPhone: usersTable.phone,
       })
@@ -112,6 +136,9 @@ router.get("/driver/:driverId", async (req, res) => {
       .select({
         id: tripsTable.id,
         departureTime: tripsTable.departureTime,
+        arrivalTime: tripsTable.arrivalTime,
+        shiftPeriod: tripsTable.shiftPeriod,
+        direction: tripsTable.direction,
         status: tripsTable.status,
         totalSeats: tripsTable.totalSeats,
         routeName: routesTable.name,
@@ -138,7 +165,6 @@ router.get("/driver/:driverId", async (req, res) => {
           .from(bookingsTable)
           .leftJoin(usersTable, eq(bookingsTable.riderId, usersTable.id))
           .where(and(eq(bookingsTable.tripId, trip.id), eq(bookingsTable.status, "confirmed")));
-
         const bookedSeats = bookings.reduce((sum, b) => sum + b.seats, 0);
         return { ...trip, bookedSeats, availableSeats: (trip.totalSeats ?? 14) - bookedSeats, bookings };
       })

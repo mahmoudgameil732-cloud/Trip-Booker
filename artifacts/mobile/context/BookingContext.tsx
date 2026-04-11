@@ -15,6 +15,12 @@ export interface Trip {
   amenities: string[];
   rating: number;
   date: string;
+  // fields from real API
+  vehicleLabel?: string | null;
+  shiftPeriod?: string | null;
+  direction?: string | null;
+  loadingMinutes?: number;
+  durationMinutes?: number;
 }
 
 export interface Booking {

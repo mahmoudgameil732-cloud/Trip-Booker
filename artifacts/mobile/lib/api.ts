@@ -40,9 +40,19 @@ export interface ApiDriver {
   totalTrips: number;
 }
 
+export interface ApiStation {
+  id: number;
+  name: string;
+  city: string;
+}
+
 export interface ApiTrip {
   id: number;
   departureTime: string;
+  arrivalTime: string | null;
+  shiftPeriod: string | null;
+  vehicleLabel: string | null;
+  direction: string | null;
   status: string;
   totalSeats: number;
   routeId: number;
@@ -51,6 +61,7 @@ export interface ApiTrip {
   toCity: string;
   price: number;
   durationMinutes: number;
+  loadingMinutes: number;
   driverName: string | null;
   bookedSeats: number;
   availableSeats: number;
@@ -108,6 +119,7 @@ export const api = {
   },
 
   trips: {
+    getStations: () => request<ApiStation[]>("/trips/stations"),
     search: (from?: string, to?: string) => {
       const params = new URLSearchParams();
       if (from) params.set("from", from);

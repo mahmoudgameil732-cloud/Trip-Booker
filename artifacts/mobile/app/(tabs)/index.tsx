@@ -1,7 +1,7 @@
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Image,
   Platform,
@@ -17,7 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
 import { useNotifications } from "@/context/NotificationContext";
-import { POPULAR_ROUTES, EGYPTIAN_CITIES } from "@/data/mockTrips";
+import { POPULAR_ROUTES } from "@/data/mockTrips";
+import { api, ApiStation } from "@/lib/api";
 
 const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 0;
 
@@ -32,6 +33,25 @@ export default function HomeScreen() {
   const [passengers, setPassengers] = useState(1);
   const [travelDate, setTravelDate] = useState(new Date());
   const [activeType, setActiveType] = useState<"microbus" | "private">("microbus");
+  const [stations, setStations] = useState<ApiStation[]>([]);
+  const [fromFocused, setFromFocused] = useState(false);
+  const [toFocused, setToFocused] = useState(false);
+
+  useEffect(() => {
+    api.trips.getStations()
+      .then(setStations)
+      .catch(() => {});
+  }, []);
+
+  const cities = [...new Set(stations.map(s => s.city))];
+
+  const fromSuggestions = from.length >= 1
+    ? cities.filter(c => c.toLowerCase().includes(from.toLowerCase()) && c.toLowerCase() !== from.toLowerCase())
+    : [];
+
+  const toSuggestions = to.length >= 1
+    ? cities.filter(c => c.toLowerCase().includes(to.toLowerCase()) && c.toLowerCase() !== to.toLowerCase())
+    : [];
 
   const RECENT_SEARCHES = [
     { from: "Cairo", to: "Alexandria", date: "Yesterday" },
@@ -222,12 +242,29 @@ export default function HomeScreen() {
               <TextInput
                 value={from}
                 onChangeText={setFrom}
-                placeholder="Starting point..."
+                onFocus={() => setFromFocused(true)}
+                onBlur={() => setTimeout(() => setFromFocused(false), 150)}
+                placeholder={cities.length > 0 ? `e.g. ${cities[0]}...` : "Starting point..."}
                 placeholderTextColor={colors.mutedForeground}
                 style={[styles.textInput, { color: colors.foreground }]}
                 testID="from-input"
               />
+              {from.length > 0 && (
+                <Pressable onPress={() => setFrom("")}>
+                  <Feather name="x" size={16} color={colors.mutedForeground} />
+                </Pressable>
+              )}
             </View>
+            {fromFocused && fromSuggestions.length > 0 && (
+              <View style={[styles.suggestions, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                {fromSuggestions.slice(0, 5).map(c => (
+                  <Pressable key={c} onPress={() => { setFrom(c); setFromFocused(false); }} style={[styles.suggestionItem, { borderBottomColor: colors.border }]}>
+                    <Feather name="map-pin" size={14} color={colors.primary} />
+                    <Text style={[styles.suggestionText, { color: colors.foreground }]}>{c}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
           </View>
 
           {/* Swap Button */}
@@ -247,12 +284,29 @@ export default function HomeScreen() {
               <TextInput
                 value={to}
                 onChangeText={setTo}
-                placeholder="Where to?"
+                onFocus={() => setToFocused(true)}
+                onBlur={() => setTimeout(() => setToFocused(false), 150)}
+                placeholder={cities.length > 1 ? `e.g. ${cities[1]}...` : "Where to?"}
                 placeholderTextColor={colors.mutedForeground}
                 style={[styles.textInput, { color: colors.foreground }]}
                 testID="to-input"
               />
+              {to.length > 0 && (
+                <Pressable onPress={() => setTo("")}>
+                  <Feather name="x" size={16} color={colors.mutedForeground} />
+                </Pressable>
+              )}
             </View>
+            {toFocused && toSuggestions.length > 0 && (
+              <View style={[styles.suggestions, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                {toSuggestions.slice(0, 5).map(c => (
+                  <Pressable key={c} onPress={() => { setTo(c); setToFocused(false); }} style={[styles.suggestionItem, { borderBottomColor: colors.border }]}>
+                    <Feather name="navigation" size={14} color={colors.destructive} />
+                    <Text style={[styles.suggestionText, { color: colors.foreground }]}>{c}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
           </View>
 
           {/* Date Picker Row */}
@@ -531,6 +585,8 @@ const styles = StyleSheet.create({
   },
   inputGroup: {
     marginBottom: 12,
+    zIndex: 10,
+    position: "relative",
   },
   inputLabel: {
     fontSize: 10,
@@ -553,6 +609,32 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "500",
     padding: 0,
+  },
+  suggestions: {
+    position: "absolute",
+    top: "100%",
+    left: 0,
+    right: 0,
+    zIndex: 100,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 4,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  suggestionItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  suggestionText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
   swapContainer: {
     alignItems: "flex-end",

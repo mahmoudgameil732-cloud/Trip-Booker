@@ -1,8 +1,9 @@
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -13,28 +14,51 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
-import { MOCK_TRIPS } from "@/data/mockTrips";
+import { api, ApiTrip } from "@/lib/api";
+
+function fmtTime(t: string | null | undefined) {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  const suffix = h >= 12 ? "PM" : "AM";
+  const hour = h % 12 || 12;
+  return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
+}
 
 export default function BookingDetailsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { tripId, passengers } = useLocalSearchParams<{ tripId: string; passengers: string }>();
 
-  const trip = MOCK_TRIPS.find((t) => t.id === tripId) ?? MOCK_TRIPS[0];
-  const numPassengers = parseInt(passengers ?? "1", 10);
-  const [count, setCount] = useState(numPassengers);
+  const [trip, setTrip] = useState<ApiTrip | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [count, setCount] = useState(parseInt(passengers ?? "1", 10));
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const totalPrice = trip.price * count;
+
+  useEffect(() => {
+    if (!tripId) { setError("No trip selected"); setLoading(false); return; }
+    api.trips.getById(parseInt(tripId))
+      .then((t: ApiTrip & { takenSeatNums?: number[] }) => setTrip(t))
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [tripId]);
+
+  const totalPrice = (trip?.price ?? 0) * count;
+
+  const duration = (() => {
+    if (!trip) return "";
+    const mins = (trip.durationMinutes ?? 0) + (trip.loadingMinutes ?? 0);
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h > 0 ? `${h}h ${m > 0 ? m + "m" : ""}`.trim() : `${m}m`;
+  })();
 
   const handleContinue = () => {
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.push({
       pathname: "/seat-selection",
-      params: {
-        tripId: trip.id,
-        passengers: String(count),
-      },
+      params: { tripId, passengers: String(count) },
     });
   };
 
@@ -67,158 +91,174 @@ export default function BookingDetailsScreen() {
         </Pressable>
         <View style={styles.headerCenter}>
           <Text style={[styles.headerTitle, { color: colors.foreground }]}>Trip Details</Text>
-          <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
-            {trip.from} → {trip.to}
-          </Text>
+          {trip && (
+            <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
+              {trip.fromCity} → {trip.toCity}
+            </Text>
+          )}
         </View>
         <View style={{ width: 38 }} />
       </View>
 
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: 120 + insets.bottom }]}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Route Banner */}
-        <View style={[styles.routeBanner, { backgroundColor: colors.primary }]}>
-          <View style={styles.routeEndpoint}>
-            <Text style={styles.routeCity}>{trip.from}</Text>
-            <Text style={styles.routeTime}>{trip.departureTime}</Text>
-          </View>
-          <View style={styles.routeMiddle}>
-            <View style={[styles.routeLine, { backgroundColor: "rgba(255,255,255,0.4)" }]} />
-            <View style={[styles.routeArrow, { borderColor: "rgba(255,255,255,0.4)" }]}>
-              <MaterialIcons name="directions-bus" size={24} color="#fff" />
-            </View>
-            <View style={[styles.routeLine, { backgroundColor: "rgba(255,255,255,0.4)" }]} />
-          </View>
-          <View style={styles.routeEndpoint}>
-            <Text style={styles.routeCity}>{trip.to}</Text>
-            <Text style={styles.routeTime}>{trip.arrivalTime}</Text>
-          </View>
+      {loading ? (
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
-
-        {/* Operator Card */}
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <View style={styles.operatorRow}>
-            <View style={[styles.operatorIcon, { backgroundColor: colors.surfaceContainerLow }]}>
-              <MaterialIcons name="directions-bus" size={28} color={colors.primary} />
+      ) : error || !trip ? (
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32 }}>
+          <Feather name="alert-circle" size={40} color={colors.destructive} />
+          <Text style={{ marginTop: 12, color: colors.mutedForeground, textAlign: "center" }}>
+            {error || "Trip not found"}
+          </Text>
+          <Pressable onPress={() => router.back()} style={[styles.backBtnFull, { backgroundColor: colors.primary }]}>
+            <Text style={{ color: "#fff", fontWeight: "700" }}>Go Back</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: 120 + insets.bottom }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Route Banner */}
+          <View style={[styles.routeBanner, { backgroundColor: colors.primary }]}>
+            <View style={styles.routeEndpoint}>
+              <Text style={styles.routeCity}>{trip.fromCity}</Text>
+              <Text style={styles.routeTime}>{fmtTime(trip.departureTime)}</Text>
+              <Text style={styles.routeLabel}>Departure</Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.operatorName, { color: colors.foreground }]}>{trip.operator}</Text>
-              <Text style={[styles.operatorBus, { color: colors.mutedForeground }]}>{trip.busType}</Text>
+            <View style={styles.routeMiddle}>
+              <View style={[styles.routeLine, { backgroundColor: "rgba(255,255,255,0.4)" }]} />
+              <View style={[styles.routeArrow, { borderColor: "rgba(255,255,255,0.4)" }]}>
+                <MaterialIcons name="directions-bus" size={24} color="#fff" />
+              </View>
+              <View style={[styles.routeLine, { backgroundColor: "rgba(255,255,255,0.4)" }]} />
             </View>
-            <View style={styles.ratingBadge}>
-              <Feather name="star" size={12} color="#f59e0b" />
-              <Text style={[styles.ratingText, { color: colors.foreground }]}>{trip.rating}</Text>
+            <View style={styles.routeEndpoint}>
+              <Text style={styles.routeCity}>{trip.toCity}</Text>
+              <Text style={styles.routeTime}>{fmtTime(trip.arrivalTime)}</Text>
+              <Text style={styles.routeLabel}>Arrival</Text>
             </View>
           </View>
-        </View>
 
-        {/* Trip Info */}
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Journey Info</Text>
-          <InfoRow icon="map-pin" label="From" value={`${trip.from} Bus Station`} />
-          <View style={[styles.sep, { backgroundColor: colors.border }]} />
-          <InfoRow icon="navigation" label="To" value={`${trip.to} Bus Station`} />
-          <View style={[styles.sep, { backgroundColor: colors.border }]} />
-          <InfoRow icon="clock" label="Duration" value={trip.duration} />
-          <View style={[styles.sep, { backgroundColor: colors.border }]} />
-          <InfoRow icon="calendar" label="Date" value={trip.date} />
-          <View style={[styles.sep, { backgroundColor: colors.border }]} />
-          <InfoRow icon="tag" label="Seats Available" value={`${trip.seatsAvailable} seats`} />
-        </View>
-
-        {/* Amenities */}
-        {trip.amenities.length > 0 && (
-          <View style={[styles.card, { backgroundColor: colors.card }]}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>Amenities</Text>
-            <View style={styles.amenitiesRow}>
-              {trip.amenities.map((a) => (
-                <View key={a} style={[styles.amenityChip, { backgroundColor: colors.surfaceContainerLow }]}>
-                  <Feather name="check" size={12} color={colors.success} />
-                  <Text style={[styles.amenityText, { color: colors.foreground }]}>{a}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        )}
-
-        {/* Passenger Count */}
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Passengers</Text>
-          <View style={styles.passengerRow}>
-            <View style={styles.passLeft}>
-              <Feather name="users" size={20} color={colors.primary} />
-              <Text style={[styles.passText, { color: colors.foreground }]}>
-                {count} {count === 1 ? "Passenger" : "Passengers"}
-              </Text>
-            </View>
-            <View style={styles.passControls}>
-              <Pressable
-                onPress={() => setCount(Math.max(1, count - 1))}
-                style={[styles.passBtn, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}
-              >
-                <Feather name="minus" size={16} color={colors.primary} />
-              </Pressable>
-              <Text style={[styles.passCount, { color: colors.foreground }]}>{count}</Text>
-              <Pressable
-                onPress={() => setCount(Math.min(10, count + 1))}
-                style={[styles.passBtn, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}
-              >
-                <Feather name="plus" size={16} color={colors.primary} />
-              </Pressable>
-            </View>
-          </View>
-        </View>
-
-        {/* Price Summary */}
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <Text style={[styles.cardTitle, { color: colors.foreground }]}>Price Summary</Text>
-          <View style={styles.priceRow}>
-            <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>
-              EGP {trip.price} × {count} passenger{count !== 1 ? "s" : ""}
+          {/* Arrival Note */}
+          <View style={[styles.arrivalNote, { backgroundColor: "#fef9c3", borderColor: "#fde047" }]}>
+            <MaterialIcons name="access-time" size={16} color="#854d0e" />
+            <Text style={styles.arrivalNoteText}>
+              Please arrive <Text style={{ fontWeight: "800" }}>15 minutes early</Text> at the station before departure.
             </Text>
-            <Text style={[styles.priceValue, { color: colors.foreground }]}>EGP {totalPrice}</Text>
           </View>
-          <View style={styles.priceRow}>
-            <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>Service fee</Text>
-            <Text style={[styles.priceValue, { color: colors.foreground }]}>EGP 5</Text>
+
+          {/* Vehicle Info */}
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <View style={styles.operatorRow}>
+              <View style={[styles.operatorIcon, { backgroundColor: colors.surfaceContainerLow }]}>
+                <MaterialIcons name="directions-bus" size={28} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.operatorName, { color: colors.foreground }]}>
+                  {trip.vehicleLabel ?? "Muasla Microbus"}
+                </Text>
+                <Text style={[styles.operatorBus, { color: colors.mutedForeground }]}>
+                  {trip.shiftPeriod === "morning" ? "Morning Shift" : trip.shiftPeriod === "evening" ? "Evening Shift" : "Scheduled"}
+                  {trip.direction === "return" ? " · Return (B→A)" : " · Forward (A→B)"}
+                </Text>
+              </View>
+              <View style={[styles.seatsBadge, { backgroundColor: colors.surfaceContainerLow }]}>
+                <Feather name="users" size={12} color={colors.primary} />
+                <Text style={[styles.seatsText, { color: colors.primary }]}>{trip.availableSeats} left</Text>
+              </View>
+            </View>
           </View>
-          <View style={[styles.sep, { backgroundColor: colors.border }]} />
-          <View style={styles.priceRow}>
-            <Text style={[styles.totalLabel, { color: colors.foreground }]}>Estimated Total</Text>
-            <Text style={[styles.totalValue, { color: colors.primary }]}>EGP {totalPrice + 5}</Text>
+
+          {/* Journey Info */}
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>Journey Info</Text>
+            <InfoRow icon="map-pin" label="From" value={trip.fromCity} />
+            <View style={[styles.sep, { backgroundColor: colors.border }]} />
+            <InfoRow icon="navigation" label="To" value={trip.toCity} />
+            <View style={[styles.sep, { backgroundColor: colors.border }]} />
+            <InfoRow icon="clock" label="Travel Duration" value={`${trip.durationMinutes ?? 0} min driving`} />
+            <View style={[styles.sep, { backgroundColor: colors.border }]} />
+            <InfoRow icon="calendar" label="Total Trip Time" value={duration} />
+            <View style={[styles.sep, { backgroundColor: colors.border }]} />
+            <InfoRow icon="tag" label="Available Seats" value={`${trip.availableSeats} of ${trip.totalSeats}`} />
           </View>
-        </View>
-      </ScrollView>
+
+          {/* Passengers */}
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>Passengers</Text>
+            <View style={styles.passengerRow}>
+              <View style={styles.passLeft}>
+                <Feather name="users" size={20} color={colors.primary} />
+                <Text style={[styles.passText, { color: colors.foreground }]}>
+                  {count} {count === 1 ? "Passenger" : "Passengers"}
+                </Text>
+              </View>
+              <View style={styles.passControls}>
+                <Pressable
+                  onPress={() => setCount(Math.max(1, count - 1))}
+                  style={[styles.passBtn, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}
+                >
+                  <Feather name="minus" size={16} color={colors.primary} />
+                </Pressable>
+                <Text style={[styles.passCount, { color: colors.foreground }]}>{count}</Text>
+                <Pressable
+                  onPress={() => setCount(Math.min(trip.availableSeats, count + 1))}
+                  style={[styles.passBtn, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}
+                >
+                  <Feather name="plus" size={16} color={colors.primary} />
+                </Pressable>
+              </View>
+            </View>
+          </View>
+
+          {/* Price Summary */}
+          <View style={[styles.card, { backgroundColor: colors.card }]}>
+            <Text style={[styles.cardTitle, { color: colors.foreground }]}>Price Summary</Text>
+            <View style={styles.priceRow}>
+              <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>
+                EGP {trip.price} × {count} passenger{count !== 1 ? "s" : ""}
+              </Text>
+              <Text style={[styles.priceValue, { color: colors.foreground }]}>EGP {totalPrice}</Text>
+            </View>
+            <View style={[styles.sep, { backgroundColor: colors.border }]} />
+            <View style={styles.priceRow}>
+              <Text style={[styles.totalLabel, { color: colors.foreground }]}>Total</Text>
+              <Text style={[styles.totalValue, { color: colors.primary }]}>EGP {totalPrice}</Text>
+            </View>
+          </View>
+        </ScrollView>
+      )}
 
       {/* CTA Bar */}
-      <View
-        style={[
-          styles.bottomBar,
-          {
-            backgroundColor: colors.card,
-            borderTopColor: colors.border,
-            paddingBottom: insets.bottom + 16,
-          },
-        ]}
-      >
-        <View>
-          <Text style={[styles.ctaLabel, { color: colors.mutedForeground }]}>Next step</Text>
-          <Text style={[styles.ctaNote, { color: colors.foreground }]}>Choose your seats</Text>
-        </View>
-        <Pressable
-          onPress={handleContinue}
-          style={({ pressed }) => [
-            styles.ctaBtn,
-            { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+      {trip && !loading && !error && (
+        <View
+          style={[
+            styles.bottomBar,
+            {
+              backgroundColor: colors.card,
+              borderTopColor: colors.border,
+              paddingBottom: insets.bottom + 16,
+            },
           ]}
-          testID="continue-to-seats-btn"
         >
-          <Feather name="arrow-right" size={18} color="#fff" />
-          <Text style={styles.ctaBtnText}>Select Seats</Text>
-        </Pressable>
-      </View>
+          <View>
+            <Text style={[styles.ctaLabel, { color: colors.mutedForeground }]}>Next step</Text>
+            <Text style={[styles.ctaNote, { color: colors.foreground }]}>Choose your seats</Text>
+          </View>
+          <Pressable
+            onPress={handleContinue}
+            style={({ pressed }) => [
+              styles.ctaBtn,
+              { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+            ]}
+            testID="continue-to-seats-btn"
+          >
+            <Feather name="arrow-right" size={18} color="#fff" />
+            <Text style={styles.ctaBtnText}>Select Seats</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
@@ -239,6 +279,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
+  },
+  backBtnFull: {
+    marginTop: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
   },
   headerCenter: {
     flex: 1,
@@ -266,7 +312,7 @@ const styles = StyleSheet.create({
   },
   routeEndpoint: {
     alignItems: "center",
-    gap: 4,
+    gap: 2,
     minWidth: 70,
   },
   routeCity: {
@@ -275,9 +321,16 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   routeTime: {
-    color: "rgba(255,255,255,0.75)",
-    fontSize: 13,
+    color: "rgba(255,255,255,0.9)",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  routeLabel: {
+    color: "rgba(255,255,255,0.6)",
+    fontSize: 10,
     fontWeight: "600",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   routeMiddle: {
     flex: 1,
@@ -296,6 +349,20 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
+  },
+  arrivalNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  arrivalNoteText: {
+    flex: 1,
+    fontSize: 13,
+    color: "#854d0e",
+    lineHeight: 18,
   },
   card: {
     borderRadius: 16,
@@ -331,17 +398,16 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     marginTop: 2,
   },
-  ratingBadge: {
+  seatsBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: "#fef3c7",
   },
-  ratingText: {
-    fontSize: 13,
+  seatsText: {
+    fontSize: 12,
     fontWeight: "700",
   },
   infoRow: {
@@ -370,23 +436,6 @@ const styles = StyleSheet.create({
   sep: {
     height: 1,
     marginVertical: -2,
-  },
-  amenitiesRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  amenityChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  amenityText: {
-    fontSize: 13,
-    fontWeight: "600",
   },
   passengerRow: {
     flexDirection: "row",

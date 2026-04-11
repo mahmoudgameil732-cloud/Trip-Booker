@@ -1,7 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -14,9 +15,36 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TripCard } from "@/components/TripCard";
 import { Trip } from "@/context/BookingContext";
 import { useColors } from "@/hooks/useColors";
-import { MOCK_TRIPS } from "@/data/mockTrips";
+import { api, ApiTrip } from "@/lib/api";
 
 type SortMode = "recommended" | "price" | "time";
+
+function apiTripToTrip(t: ApiTrip): Trip {
+  const h = Math.floor((t.durationMinutes ?? 0) / 60);
+  const m = (t.durationMinutes ?? 0) % 60;
+  const duration = h > 0 ? `${h}h ${m > 0 ? m + "m" : ""}`.trim() : `${m}m`;
+
+  return {
+    id: String(t.id),
+    from: t.fromCity ?? "",
+    to: t.toCity ?? "",
+    departureTime: t.departureTime,
+    arrivalTime: t.arrivalTime ?? "",
+    duration,
+    price: t.price ?? 0,
+    operator: t.vehicleLabel ?? "Muasla",
+    busType: t.shiftPeriod === "morning" ? "Morning" : t.shiftPeriod === "evening" ? "Evening" : "Microbus",
+    seatsAvailable: t.availableSeats ?? 0,
+    amenities: [],
+    rating: 4.5,
+    date: new Date().toISOString().slice(0, 10),
+    vehicleLabel: t.vehicleLabel,
+    shiftPeriod: t.shiftPeriod,
+    direction: t.direction,
+    loadingMinutes: t.loadingMinutes,
+    durationMinutes: t.durationMinutes,
+  };
+}
 
 export default function TripResultsScreen() {
   const colors = useColors();
@@ -27,26 +55,33 @@ export default function TripResultsScreen() {
     passengers: string;
   }>();
 
-  const [sortMode, setSortMode] = useState<SortMode>("recommended");
+  const [sortMode, setSortMode] = useState<SortMode>("time");
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const fromParam = from ?? "";
+  const toParam = to ?? "";
 
-  const fromParam = from ?? "Cairo";
-  const toParam = to ?? "Alexandria";
-
-  const trips = MOCK_TRIPS.filter(
-    (t) =>
-      t.from.toLowerCase() === fromParam.toLowerCase() &&
-      t.to.toLowerCase() === toParam.toLowerCase()
-  );
+  useEffect(() => {
+    setLoading(true);
+    setError("");
+    api.trips.search(fromParam || undefined, toParam || undefined)
+      .then((results: ApiTrip[]) => {
+        setTrips(results.map(apiTripToTrip));
+      })
+      .catch((e: Error) => {
+        setError(e.message || "Failed to load trips");
+      })
+      .finally(() => setLoading(false));
+  }, [fromParam, toParam]);
 
   const sorted = [...trips].sort((a, b) => {
     if (sortMode === "price") return a.price - b.price;
     if (sortMode === "time") return a.departureTime.localeCompare(b.departureTime);
-    return b.rating - a.rating;
+    return b.seatsAvailable - a.seatsAvailable;
   });
-
-  const allTrips = trips.length === 0 ? MOCK_TRIPS.slice(0, 4) : sorted;
 
   const handleSelect = (trip: Trip) => {
     router.push({
@@ -59,9 +94,9 @@ export default function TripResultsScreen() {
   };
 
   const SORT_BUTTONS: { key: SortMode; label: string }[] = [
-    { key: "recommended", label: "Recommended" },
-    { key: "price", label: "Price ↑" },
     { key: "time", label: "Earliest" },
+    { key: "price", label: "Price ↑" },
+    { key: "recommended", label: "Most Seats" },
   ];
 
   return (
@@ -86,21 +121,21 @@ export default function TripResultsScreen() {
           </Pressable>
           <View style={styles.routeTitle}>
             <Text style={[styles.routeText, { color: colors.primary }]}>
-              {fromParam}
+              {fromParam || "Any"}
             </Text>
             <Feather name="arrow-right" size={14} color={colors.mutedForeground} />
             <Text style={[styles.routeText, { color: colors.primary }]}>
-              {toParam}
+              {toParam || "Any"}
             </Text>
           </View>
-          <Pressable style={[styles.filterBtn, { backgroundColor: colors.surfaceContainerLow }]}>
+          <View style={[styles.filterBtn, { backgroundColor: colors.surfaceContainerLow }]}>
             <Feather name="sliders" size={18} color={colors.primary} />
-          </Pressable>
+          </View>
         </View>
 
         <View style={styles.subRow}>
           <Text style={[styles.resultCount, { color: colors.foreground }]}>
-            {allTrips.length} trips found
+            {loading ? "Searching..." : `${sorted.length} trips found`}
           </Text>
           <Text style={[styles.dateText, { color: colors.mutedForeground }]}>Today</Text>
         </View>
@@ -132,14 +167,55 @@ export default function TripResultsScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 16 }]}
-        showsVerticalScrollIndicator={false}
-      >
-        {allTrips.map((trip) => (
-          <TripCard key={trip.id} trip={trip} onPress={() => handleSelect(trip)} />
-        ))}
-      </ScrollView>
+      {loading ? (
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={{ marginTop: 12, color: colors.mutedForeground, fontSize: 14 }}>
+            Finding trips...
+          </Text>
+        </View>
+      ) : error ? (
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32 }}>
+          <Feather name="alert-circle" size={40} color={colors.destructive} />
+          <Text style={{ marginTop: 12, color: colors.mutedForeground, fontSize: 14, textAlign: "center" }}>
+            {error}
+          </Text>
+          <Pressable
+            onPress={() => {
+              setLoading(true); setError("");
+              api.trips.search(fromParam || undefined, toParam || undefined)
+                .then((r: ApiTrip[]) => setTrips(r.map(apiTripToTrip)))
+                .catch((e: Error) => setError(e.message))
+                .finally(() => setLoading(false));
+            }}
+            style={[styles.retryBtn, { backgroundColor: colors.primary }]}
+          >
+            <Text style={{ color: "#fff", fontWeight: "700", fontSize: 14 }}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : sorted.length === 0 ? (
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32 }}>
+          <Feather name="search" size={40} color={colors.mutedForeground} />
+          <Text style={{ marginTop: 12, fontWeight: "700", fontSize: 16, color: colors.foreground }}>
+            No trips found
+          </Text>
+          <Text style={{ marginTop: 6, color: colors.mutedForeground, fontSize: 14, textAlign: "center" }}>
+            No scheduled trips from {fromParam} to {toParam}.{"\n"}Try different cities.
+          </Text>
+          <Pressable onPress={() => router.back()} style={[styles.retryBtn, { backgroundColor: colors.primary }]}>
+            <Text style={{ color: "#fff", fontWeight: "700", fontSize: 14 }}>Change Search</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 16 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {sorted.map((trip) => (
+            <TripCard key={trip.id} trip={trip} onPress={() => handleSelect(trip)} />
+          ))}
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -213,5 +289,11 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: 16,
+  },
+  retryBtn: {
+    marginTop: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
   },
 });

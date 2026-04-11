@@ -1,4 +1,4 @@
-const API_BASE = "/api-server/api";
+const API_BASE = "/api";
 
 async function request(path: string, options: RequestInit = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -21,13 +21,47 @@ export const api = {
 
   getStats: () => request("/admin/stats"),
 
+  // Stations
+  getStations: () => request("/admin/stations"),
+  createStation: (data: { name: string; city: string }) =>
+    request("/admin/stations", { method: "POST", body: JSON.stringify(data) }),
+  updateStation: (id: number, data: { name?: string; city?: string }) =>
+    request(`/admin/stations/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  deleteStation: (id: number) =>
+    request(`/admin/stations/${id}`, { method: "DELETE" }),
+
+  // Routes
+  getRoutes: () => request("/admin/routes"),
+  createRoute: (data: {
+    name?: string; fromCity: string; toCity: string;
+    fromStationId?: number | null; toStationId?: number | null;
+    price: number; durationMinutes: number; loadingMinutes?: number;
+  }) => request("/admin/routes", { method: "POST", body: JSON.stringify(data) }),
+  updateRoute: (id: number, data: Record<string, unknown>) =>
+    request(`/admin/routes/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  deleteRoute: (id: number) =>
+    request(`/admin/routes/${id}`, { method: "DELETE" }),
+
+  // Trips
+  getTrips: () => request("/admin/trips"),
+  createTrip: (data: {
+    routeId: number; departureTime: string; shiftPeriod?: string;
+    vehicleLabel?: string; direction?: string; totalSeats?: number;
+  }) => request("/admin/trips", { method: "POST", body: JSON.stringify(data) }),
+  generateShift: (data: {
+    routeId: number; shiftPeriod: string; vehicles: number;
+    tripsPerVehicle: number; firstDeparture: string; totalSeats?: number;
+  }) => request("/admin/trips/generate-shift", { method: "POST", body: JSON.stringify(data) }),
+  updateTrip: (id: number, data: Record<string, unknown>) =>
+    request(`/admin/trips/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  deleteTrip: (id: number) =>
+    request(`/admin/trips/${id}`, { method: "DELETE" }),
+
+  // Existing
   getDrivers: () => request("/admin/drivers"),
   approveDriver: (id: number, approved: boolean) =>
     request(`/admin/drivers/${id}/approve`, { method: "PATCH", body: JSON.stringify({ approved }) }),
-
   getRiders: () => request("/admin/riders"),
   getBookings: () => request("/admin/bookings"),
-  getTrips: () => request("/admin/trips"),
   getQueue: () => request("/admin/queue"),
-  getRoutes: () => request("/admin/routes"),
 };

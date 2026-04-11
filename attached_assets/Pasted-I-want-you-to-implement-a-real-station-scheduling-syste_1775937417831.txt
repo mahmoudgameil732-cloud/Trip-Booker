@@ -1,0 +1,185 @@
+I want you to implement a real station scheduling system in my app Muasla | مواصلة.
+
+IMPORTANT:
+- Work on the current project
+- Do NOT create a separate unrelated app
+- Use real database-backed data
+- Admin controls all station, schedule, and trip timing data
+- Rider search results must come from Admin-created station/timing data
+
+================================
+1) STATION STRUCTURE
+================================
+
+Each transport line / station route has 2 ends only:
+- Start point / departure side
+- End point / arrival side
+
+Example:
+- Nakla ↔ Mehwar
+
+Each route operates in 2 shifts:
+- Morning shift
+- Evening shift
+
+================================
+2) SHIFT STRUCTURE
+================================
+
+Each shift contains:
+- 4 vehicles
+
+Each vehicle performs:
+- 10 total trips/turns
+- 5 trips from side A
+- 5 trips from side B
+
+Admin should be able to configure this clearly.
+
+================================
+3) TRIP TIMING LOGIC
+================================
+
+Each trip/turn must have:
+- departure time
+- arrival time
+- travel duration
+- loading time
+
+Admin defines:
+- travel duration for the route
+- loading time at each side
+
+Rule:
+- There is always 15 minutes loading time at each side
+- Travel time is separate from loading time
+
+Example:
+If Nakla → Mehwar has:
+- 15 min loading
+- 30 min travel
+
+Then:
+- total from departure side until arrival = 45 minutes
+
+Please make this logic clear and dynamic.
+
+================================
+4) ADMIN SCHEDULING SYSTEM
+================================
+
+Admin must be able to:
+- create route
+- define start point
+- define end point
+- define morning/evening shifts
+- assign 4 vehicles per shift
+- define 10 turns per vehicle
+- set departure times
+- auto-calculate arrival times based on loading + travel duration
+OR edit them manually if needed
+
+Admin should also be able to:
+- set ticket price
+- set route travel duration
+- set loading duration
+- activate/deactivate trips
+
+================================
+5) RIDER SEARCH FLOW
+================================
+
+When the Rider types/selects:
+- departure point
+- destination point
+
+The search fields must load station names created by Admin from the database.
+
+Requirements:
+- autocomplete/search suggestions for start point
+- autocomplete/search suggestions for destination
+- only show valid stations created by admin
+
+After Rider searches:
+- show all available trip times for that route/station
+- show departure times
+- show arrival times
+- show ticket price
+- show available vehicles/trips for that shift
+
+================================
+6) RIDER NOTE / WARNING
+================================
+
+Add a note in the Rider booking flow:
+
+Arabic:
+"يفضل التواجد قبل موعد الرحلة بربع ساعة"
+
+English:
+"Please arrive at least 15 minutes before departure"
+
+This note should appear clearly near trip details or booking confirmation.
+
+================================
+7) DATABASE REQUIREMENTS
+================================
+
+Create/update the necessary database structure.
+
+At minimum, include tables/models for:
+- stations
+- routes
+- shifts
+- vehicles
+- trips / turns
+- route_timing_rules
+- ticket_prices
+- bookings
+
+Suggested logic:
+- station has two ends
+- route links the two ends
+- shift belongs to route
+- vehicle belongs to shift
+- trip/turn belongs to vehicle + shift + route
+- trip stores departure_time, arrival_time, status, price
+
+================================
+8) SEARCH RESULT LOGIC
+================================
+
+When rider searches from point A to point B:
+- load trips based on route + shift + scheduled times
+- show only active available trips
+- show ticket price
+- show correct times from admin schedule
+
+================================
+9) UI / UX REQUIREMENTS
+================================
+
+Make this practical and clear:
+- simple admin scheduling UI
+- rider search should feel easy
+- stations must be searchable
+- schedule cards must show:
+  - departure time
+  - arrival time
+  - route
+  - price
+  - availability
+
+================================
+10) OUTPUT
+================================
+
+Show me:
+- what database tables were added/updated
+- how the trip timing logic works
+- how shifts/vehicles/trips are structured
+- how rider station search works
+- how admin controls timings and prices
+
+Do NOT just explain.
+Actually implement this scheduling and station search system in the project.

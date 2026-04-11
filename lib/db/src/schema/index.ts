@@ -53,8 +53,12 @@ export const routesTable = pgTable("routes", {
   name: text("name").notNull(),
   fromCity: text("from_city").notNull(),
   toCity: text("to_city").notNull(),
+  fromStationId: integer("from_station_id").references(() => stationsTable.id),
+  toStationId: integer("to_station_id").references(() => stationsTable.id),
   price: integer("price").notNull(),
   durationMinutes: integer("duration_minutes").notNull(),
+  loadingMinutes: integer("loading_minutes").notNull().default(15),
+  active: boolean("active").notNull().default(true),
 });
 
 export const tripsTable = pgTable("trips", {
@@ -62,6 +66,10 @@ export const tripsTable = pgTable("trips", {
   routeId: integer("route_id").notNull().references(() => routesTable.id),
   driverId: integer("driver_id").references(() => driversTable.id),
   departureTime: text("departure_time").notNull(),
+  arrivalTime: text("arrival_time"),
+  shiftPeriod: text("shift_period"),
+  vehicleLabel: text("vehicle_label"),
+  direction: text("direction").default("forward"),
   status: tripStatusEnum("status").notNull().default("scheduled"),
   totalSeats: integer("total_seats").notNull().default(14),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -104,6 +112,7 @@ export const insertNotifSchema = createInsertSchema(notificationsTable).omit({ i
 
 export type User = typeof usersTable.$inferSelect;
 export type Driver = typeof driversTable.$inferSelect;
+export type Station = typeof stationsTable.$inferSelect;
 export type Route = typeof routesTable.$inferSelect;
 export type Trip = typeof tripsTable.$inferSelect;
 export type Booking = typeof bookingsTable.$inferSelect;
