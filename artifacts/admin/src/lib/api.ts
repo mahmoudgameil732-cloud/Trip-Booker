@@ -67,8 +67,19 @@ export const api = {
 
   // Shift Requests
   getShiftRequests: () => request("/admin/shift-requests"),
-  approveShiftRequest: (id: number) =>
-    request(`/admin/shift-requests/${id}/approve`, { method: "PATCH" }),
+  approveShiftRequest: (id: number, shiftTemplateId?: number) =>
+    request(`/admin/shift-requests/${id}/approve`, { method: "PATCH", body: JSON.stringify({ shiftTemplateId }) }),
   rejectShiftRequest: (id: number, notes?: string) =>
     request(`/admin/shift-requests/${id}/reject`, { method: "PATCH", body: JSON.stringify({ notes }) }),
+
+  // Shift Templates
+  getShiftTemplates: () => request("/admin/shift-templates"),
+  createShiftTemplate: (data: Record<string, unknown>) =>
+    request("/admin/shift-templates", { method: "POST", body: JSON.stringify(data) }),
+  updateShiftTemplate: (id: number, data: Record<string, unknown>) =>
+    request(`/admin/shift-templates/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  deleteShiftTemplate: (id: number) =>
+    request(`/admin/shift-templates/${id}`, { method: "DELETE" }),
+  previewShiftTemplate: (id: number) =>
+    request(`/admin/shift-templates/${id}/preview`),
 };

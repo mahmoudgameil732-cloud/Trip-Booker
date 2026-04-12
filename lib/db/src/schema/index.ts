@@ -63,10 +63,29 @@ export const routesTable = pgTable("routes", {
   active: boolean("active").notNull().default(true),
 });
 
+export const shiftTemplatesTable = pgTable("shift_templates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  routeId: integer("route_id").notNull().references(() => routesTable.id),
+  shiftPeriod: shiftEnum("shift_period").notNull().default("morning"),
+  firstDepartureTime: text("first_departure_time").notNull().default("07:00"),
+  outboundDurationMinutes: integer("outbound_duration_minutes").notNull().default(45),
+  returnDurationMinutes: integer("return_duration_minutes").notNull().default(45),
+  loadingDurationMinutes: integer("loading_duration_minutes").notNull().default(15),
+  intervalMinutes: integer("interval_minutes").notNull().default(30),
+  systemCount: integer("system_count").notNull().default(5),
+  roundTripCount: integer("round_trip_count").notNull().default(1),
+  totalSeats: integer("total_seats").notNull().default(14),
+  isActive: boolean("is_active").notNull().default(true),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const driverShiftRequestsTable = pgTable("driver_shift_requests", {
   id: serial("id").primaryKey(),
   driverId: integer("driver_id").notNull().references(() => driversTable.id),
   routeId: integer("route_id").notNull().references(() => routesTable.id),
+  shiftTemplateId: integer("shift_template_id").references(() => shiftTemplatesTable.id),
   shiftPeriod: shiftEnum("shift_period").notNull().default("morning"),
   status: shiftRequestStatusEnum("status").notNull().default("pending"),
   firstDeparture: text("first_departure").notNull().default("07:00"),
@@ -82,6 +101,7 @@ export const tripsTable = pgTable("trips", {
   routeId: integer("route_id").notNull().references(() => routesTable.id),
   driverId: integer("driver_id").references(() => driversTable.id),
   shiftRequestId: integer("shift_request_id").references(() => driverShiftRequestsTable.id),
+  shiftTemplateId: integer("shift_template_id").references(() => shiftTemplatesTable.id),
   departureTime: text("departure_time").notNull(),
   arrivalTime: text("arrival_time"),
   shiftPeriod: text("shift_period"),
@@ -161,6 +181,7 @@ export type Route = typeof routesTable.$inferSelect;
 export type Trip = typeof tripsTable.$inferSelect;
 export type Booking = typeof bookingsTable.$inferSelect;
 export type DriverShift = typeof driverShiftsTable.$inferSelect;
+export type ShiftTemplate = typeof shiftTemplatesTable.$inferSelect;
 export type DriverShiftRequest = typeof driverShiftRequestsTable.$inferSelect;
 export type Queue = typeof queueTable.$inferSelect;
 export type Notification = typeof notificationsTable.$inferSelect;

@@ -101,10 +101,23 @@ body {
 }
 
 .badge-success { background: #dcfce7; color: #15803d; }
+.badge-green { background: #dcfce7; color: #15803d; }
 .badge-warning { background: #fef9c3; color: #a16207; }
 .badge-danger { background: #fee2e2; color: #dc2626; }
+.badge-red { background: #fee2e2; color: #dc2626; }
 .badge-blue { background: #dbeafe; color: #1d4ed8; }
+.badge-purple { background: #ede9fe; color: #6d28d9; }
 .badge-gray { background: #f1f5f9; color: #64748b; }
+
+.field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
 
 .stat-card {
   background: #fff;

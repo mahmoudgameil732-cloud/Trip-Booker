@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { db, usersTable, driversTable, bookingsTable, tripsTable, routesTable, stationsTable, queueTable, notificationsTable, driverShiftRequestsTable } from "@workspace/db";
+import { db, usersTable, driversTable, bookingsTable, tripsTable, routesTable, stationsTable, queueTable, notificationsTable, driverShiftRequestsTable, shiftTemplatesTable } from "@workspace/db";
 import { eq, count, and, desc, or, ilike } from "drizzle-orm";
+import { generateTripsFromTemplate, toMinutes, toHHMM } from "./shift-templates";
 
 const router = Router();
 
@@ -215,6 +216,9 @@ router.get("/trips", async (_req, res) => {
         totalSeats: tripsTable.totalSeats,
         createdAt: tripsTable.createdAt,
         routeId: tripsTable.routeId,
+        driverId: tripsTable.driverId,
+        shiftRequestId: tripsTable.shiftRequestId,
+        shiftTemplateId: tripsTable.shiftTemplateId,
         routeName: routesTable.name,
         fromCity: routesTable.fromCity,
         toCity: routesTable.toCity,
@@ -222,13 +226,24 @@ router.get("/trips", async (_req, res) => {
         durationMinutes: routesTable.durationMinutes,
         loadingMinutes: routesTable.loadingMinutes,
         driverName: usersTable.name,
+        driverPhone: usersTable.phone,
       })
       .from(tripsTable)
       .leftJoin(routesTable, eq(tripsTable.routeId, routesTable.id))
       .leftJoin(driversTable, eq(tripsTable.driverId, driversTable.id))
       .leftJoin(usersTable, eq(driversTable.userId, usersTable.id))
-      .orderBy(tripsTable.shiftPeriod, tripsTable.departureTime);
-    return res.json(trips);
+      .orderBy(tripsTable.departureTime);
+
+    const withBookings = await Promise.all(trips.map(async t => {
+      const [bc] = await db
+        .select({ cnt: count() })
+        .from(bookingsTable)
+        .where(and(eq(bookingsTable.tripId, t.id), eq(bookingsTable.status, "confirmed")));
+      const bookedSeats = Number(bc?.cnt ?? 0);
+      return { ...t, bookedSeats, availableSeats: (t.totalSeats ?? 14) - bookedSeats };
+    }));
+
+    return res.json(withBookings);
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Internal server error" });
@@ -503,6 +518,9 @@ router.patch("/shift-requests/:id/approve", async (req, res) => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
 
+    // Optional: admin can assign a template at approval time
+    const { shiftTemplateId: templateIdFromBody } = req.body;
+
     const [sr] = await db
       .select()
       .from(driverShiftRequestsTable)
@@ -520,40 +538,69 @@ router.patch("/shift-requests/:id/approve", async (req, res) => {
       .where(eq(driversTable.id, sr.driverId))
       .limit(1);
 
-    const tripsToCreate = sr.tripsPerDay;
-    const [startH, startM] = sr.firstDeparture.split(":").map(Number);
-    const tripMinutes = route.durationMinutes + route.loadingMinutes;
+    // Resolve template: prefer body > request > fallback to manual
+    const resolvedTemplateId = templateIdFromBody ?? sr.shiftTemplateId ?? null;
+    let template: typeof shiftTemplatesTable.$inferSelect | null = null;
+    if (resolvedTemplateId) {
+      const [t] = await db
+        .select()
+        .from(shiftTemplatesTable)
+        .where(eq(shiftTemplatesTable.id, resolvedTemplateId))
+        .limit(1);
+      template = t ?? null;
+    }
+
     const createdTrips = [];
 
-    for (let t = 0; t < tripsToCreate; t++) {
-      const totalMin = startH * 60 + startM + t * tripMinutes;
-      const depH = Math.floor(totalMin / 60) % 24;
-      const depM = totalMin % 60;
-      const depTime = `${String(depH).padStart(2, "0")}:${String(depM).padStart(2, "0")}`;
-      const arrTotalMin = totalMin + route.durationMinutes + route.loadingMinutes;
-      const arrH = Math.floor(arrTotalMin / 60) % 24;
-      const arrM = arrTotalMin % 60;
-      const arrTime = `${String(arrH).padStart(2, "0")}:${String(arrM).padStart(2, "0")}`;
-      const direction = t % 2 === 0 ? "forward" : "return";
-
-      const [trip] = await db.insert(tripsTable).values({
-        routeId: sr.routeId,
-        driverId: sr.driverId,
-        shiftRequestId: sr.id,
-        departureTime: depTime,
-        arrivalTime: arrTime,
-        shiftPeriod: sr.shiftPeriod,
-        vehicleLabel: `Driver Vehicle`,
-        direction,
-        status: "scheduled",
-        totalSeats: sr.totalSeats,
-      }).returning();
-      createdTrips.push(trip);
+    if (template) {
+      // Use template equation
+      const tripDefs = generateTripsFromTemplate(template, toMinutes, toHHMM);
+      for (const tripDef of tripDefs) {
+        const [trip] = await db.insert(tripsTable).values({
+          routeId: sr.routeId,
+          driverId: sr.driverId,
+          shiftRequestId: sr.id,
+          shiftTemplateId: template.id,
+          departureTime: tripDef.departureTime,
+          arrivalTime: tripDef.arrivalTime,
+          shiftPeriod: template.shiftPeriod,
+          vehicleLabel: `Driver Vehicle`,
+          direction: tripDef.direction,
+          status: "scheduled",
+          totalSeats: template.totalSeats,
+        }).returning();
+        createdTrips.push(trip);
+      }
+    } else {
+      // Fallback: manual params from the shift request
+      const tripMinutes = route.durationMinutes + route.loadingMinutes;
+      for (let t = 0; t < sr.tripsPerDay; t++) {
+        const totalMin = toMinutes(sr.firstDeparture) + t * tripMinutes;
+        const arrTotalMin = totalMin + route.durationMinutes;
+        const direction = t % 2 === 0 ? "forward" : "return";
+        const [trip] = await db.insert(tripsTable).values({
+          routeId: sr.routeId,
+          driverId: sr.driverId,
+          shiftRequestId: sr.id,
+          departureTime: toHHMM(totalMin),
+          arrivalTime: toHHMM(arrTotalMin),
+          shiftPeriod: sr.shiftPeriod,
+          vehicleLabel: `Driver Vehicle`,
+          direction,
+          status: "scheduled",
+          totalSeats: sr.totalSeats,
+        }).returning();
+        createdTrips.push(trip);
+      }
     }
 
     const [updated] = await db
       .update(driverShiftRequestsTable)
-      .set({ status: "approved", approvedAt: new Date() })
+      .set({
+        status: "approved",
+        approvedAt: new Date(),
+        shiftTemplateId: resolvedTemplateId ?? undefined,
+      })
       .where(eq(driverShiftRequestsTable.id, id))
       .returning();
 

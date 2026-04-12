@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type ShiftPeriod, useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
-import { api, type ApiRoute, type ApiShift, type ApiShiftRequest } from "@/lib/api";
+import { api, type ApiRoute, type ApiShift, type ApiShiftRequest, type ApiShiftTemplate } from "@/lib/api";
 
 const SHIFTS: { value: ShiftPeriod; label: string; labelAr: string; icon: "sun" | "sunset" | "moon" }[] = [
   { value: "morning", label: "Morning", labelAr: "صباحي", icon: "sun" },
@@ -49,6 +49,8 @@ export default function DriverShiftScreen() {
   const [totalSeats, setTotalSeats] = useState(14);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [templates, setTemplates] = useState<ApiShiftTemplate[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
 
   const pendingRequest = shiftRequests.find(r => r.status === "pending");
   const approvedRequest = shiftRequests.find(r => r.status === "approved");
@@ -60,6 +62,17 @@ export default function DriverShiftScreen() {
       .catch(() => {})
       .finally(() => setLoadingRoutes(false));
   }, []);
+
+  useEffect(() => {
+    if (!selectedRoute) { setTemplates([]); setSelectedTemplateId(null); return; }
+    api.shiftTemplates.getForRoute(selectedRoute.id)
+      .then(data => {
+        const active = data.filter(t => t.isActive);
+        setTemplates(active);
+        setSelectedTemplateId(active.length > 0 ? active[0].id : null);
+      })
+      .catch(() => { setTemplates([]); setSelectedTemplateId(null); });
+  }, [selectedRoute?.id]);
 
   useEffect(() => {
     if (!driver?.dbId) { setLoadingRequests(false); return; }
@@ -89,9 +102,14 @@ export default function DriverShiftScreen() {
         tripsPerDay,
         totalSeats,
         notes: notes.trim() || undefined,
+        shiftTemplateId: selectedTemplateId ?? undefined,
       });
       setShiftRequests(prev => [...prev, res.request]);
-      Alert.alert("Request Submitted!", "Your shift request has been submitted. The admin will review and approve it shortly.");
+      const tmpl = templates.find(t => t.id === selectedTemplateId);
+      const msg = tmpl
+        ? `Request submitted with template "${tmpl.name}". Admin will approve shortly.`
+        : "Your shift request has been submitted. The admin will review and approve it shortly.";
+      Alert.alert("Request Submitted!", msg);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to submit request";
       Alert.alert("Error", msg);
@@ -305,6 +323,74 @@ export default function DriverShiftScreen() {
               </View>
             )}
           </View>
+
+          {/* Template Picker Card */}
+          {templates.length > 0 && (
+            <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
+              <View style={styles.cardHeader}>
+                <View style={[styles.cardHeaderIcon, { backgroundColor: "#ede9fe" }]}>
+                  <Feather name="layers" size={18} color="#6d28d9" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.cardTitle, { color: colors.foreground }]}>Shift Template</Text>
+                  <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>قالب الشيفت (جدول ثابت)</Text>
+                </View>
+              </View>
+
+              <View style={{ gap: 8 }}>
+                {/* No template option */}
+                <Pressable
+                  onPress={() => setSelectedTemplateId(null)}
+                  style={[styles.option, {
+                    backgroundColor: selectedTemplateId === null ? "#ede9fe" : colors.surfaceContainerLow,
+                    borderColor: selectedTemplateId === null ? "#6d28d9" : "transparent",
+                  }]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.optionLabel, { color: selectedTemplateId === null ? "#6d28d9" : colors.foreground }]}>
+                      Custom Schedule
+                    </Text>
+                    <Text style={[styles.optionSub, { color: colors.mutedForeground }]}>
+                      Use my own timing settings below
+                    </Text>
+                  </View>
+                  {selectedTemplateId === null && <Feather name="check-circle" size={18} color="#6d28d9" />}
+                </Pressable>
+                {templates.map(t => {
+                  const active = selectedTemplateId === t.id;
+                  const totalTrips = t.systemCount * t.roundTripCount * 2;
+                  return (
+                    <Pressable
+                      key={t.id}
+                      onPress={() => setSelectedTemplateId(t.id)}
+                      style={[styles.option, {
+                        backgroundColor: active ? "#ede9fe" : colors.surfaceContainerLow,
+                        borderColor: active ? "#6d28d9" : "transparent",
+                      }]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.optionLabel, { color: active ? "#6d28d9" : colors.foreground }]}>
+                          {t.name}
+                        </Text>
+                        <Text style={[styles.optionSub, { color: colors.mutedForeground }]}>
+                          {t.shiftPeriod} · {totalTrips} trips · First: {t.firstDepartureTime} · {t.totalSeats} seats
+                        </Text>
+                      </View>
+                      {active && <Feather name="check-circle" size={18} color="#6d28d9" />}
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {selectedTemplateId && (
+                <View style={{ padding: 12, borderRadius: 12, backgroundColor: "#ede9fe", marginTop: 4 }}>
+                  <Text style={{ fontSize: 12, color: "#6d28d9", fontWeight: "600" }}>
+                    ✓ Template applied — admin will use this timing plan when approving your request.
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
 
           <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
             <View style={styles.cardHeader}>

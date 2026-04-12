@@ -34,13 +34,28 @@ function fmt12(t: string) {
 
 const shiftLabel = (s: string) => ({ morning: "Morning", afternoon: "Afternoon", night: "Night", evening: "Evening" }[s] || s);
 
+interface ShiftTemplate {
+  id: number;
+  name: string;
+  routeId: number;
+  shiftPeriod: string;
+  firstDepartureTime: string;
+  systemCount: number;
+  roundTripCount: number;
+  totalSeats: number;
+  isActive: boolean;
+}
+
 export default function ShiftRequests() {
   const [requests, setRequests] = useState<ShiftRequest[]>([]);
+  const [templates, setTemplates] = useState<ShiftTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   const [rejectModal, setRejectModal] = useState<{ id: number; driverName: string } | null>(null);
   const [rejectNotes, setRejectNotes] = useState("");
+  const [approveModal, setApproveModal] = useState<{ request: ShiftRequest } | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
 
   const pending = requests.filter(r => r.status === "pending");
   const processed = requests.filter(r => r.status !== "pending");
@@ -51,7 +66,10 @@ export default function ShiftRequests() {
 
   function load() {
     setLoading(true);
-    api.getShiftRequests().then(setRequests).catch(console.error).finally(() => setLoading(false));
+    Promise.all([api.getShiftRequests(), api.getShiftTemplates()])
+      .then(([reqs, tmpl]) => { setRequests(reqs); setTemplates(tmpl); })
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }
 
   function showToast(msg: string, type: "success" | "error" = "success") {
@@ -59,17 +77,29 @@ export default function ShiftRequests() {
     setTimeout(() => setToast(null), 4000);
   }
 
-  async function handleApprove(id: number) {
-    setActionLoading(id);
+  async function handleApprove() {
+    if (!approveModal) return;
+    const { request } = approveModal;
+    setActionLoading(request.id);
     try {
-      const res = await api.approveShiftRequest(id);
-      showToast(`✓ Approved! ${res.tripsCreated} trips generated for this driver.`);
+      const templateId = selectedTemplateId ? parseInt(selectedTemplateId) : undefined;
+      const res = await api.approveShiftRequest(request.id, templateId);
+      showToast(`✓ Approved! ${res.tripsCreated} trips generated for ${request.driverName}.`);
+      setApproveModal(null);
+      setSelectedTemplateId("");
       load();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Approval failed", "error");
     } finally {
       setActionLoading(null);
     }
+  }
+
+  function openApproveModal(r: ShiftRequest) {
+    // Pre-select a matching template if available
+    const matchingTemplates = templates.filter(t => t.isActive && t.routeId === r.routeId);
+    setSelectedTemplateId(matchingTemplates.length > 0 ? String(matchingTemplates[0].id) : "");
+    setApproveModal({ request: r });
   }
 
   async function handleReject() {
@@ -105,6 +135,71 @@ export default function ShiftRequests() {
           background: toast.type === "success" ? "#1e293b" : "#dc2626", color: "#fff",
         }}>
           {toast.msg}
+        </div>
+      )}
+
+      {/* Approve Modal with Template Picker */}
+      {approveModal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ background: "var(--card)", borderRadius: 16, padding: 28, width: 520, boxShadow: "0 8px 32px rgba(0,0,0,0.2)" }}>
+            <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 4 }}>Approve Shift Request</div>
+            <div style={{ color: "var(--muted-foreground)", fontSize: 14, marginBottom: 20 }}>
+              Driver: <strong>{approveModal.request.driverName}</strong> · Route: <strong>{approveModal.request.routeName}</strong>
+            </div>
+
+            <label style={{ fontSize: 12, fontWeight: 600, color: "var(--muted-foreground)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              Apply Shift Template (Timing Rules)
+            </label>
+            <select
+              className="form-input"
+              value={selectedTemplateId}
+              onChange={e => setSelectedTemplateId(e.target.value)}
+              style={{ marginBottom: 12, width: "100%" }}
+            >
+              <option value="">— Use driver's manual schedule —</option>
+              {templates
+                .filter(t => t.isActive)
+                .map(t => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} · {t.shiftPeriod} · {t.systemCount * t.roundTripCount * 2} trips · First: {t.firstDepartureTime}
+                  </option>
+                ))
+              }
+            </select>
+
+            {selectedTemplateId ? (
+              <div style={{ padding: "10px 14px", borderRadius: 10, background: "#e8f0fe", fontSize: 13, color: "#1e40af", marginBottom: 16 }}>
+                <strong>Template selected:</strong> Trips will be generated using the template's timing equations.
+                {templates.find(t => String(t.id) === selectedTemplateId) && (() => {
+                  const t = templates.find(t => String(t.id) === selectedTemplateId)!;
+                  return ` ${t.systemCount} systems × ${t.roundTripCount} round trips × 2 = ${t.systemCount * t.roundTripCount * 2} trips total.`;
+                })()}
+              </div>
+            ) : (
+              <div style={{ padding: "10px 14px", borderRadius: 10, background: "#fef9ec", fontSize: 13, color: "#a16207", marginBottom: 16 }}>
+                <strong>No template:</strong> Trips will be generated using driver's submitted schedule ({approveModal.request.tripsPerDay} trips from {fmt12(approveModal.request.firstDeparture)}).
+              </div>
+            )}
+
+            <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+              <button
+                className="btn-success"
+                onClick={handleApprove}
+                disabled={actionLoading === approveModal.request.id}
+                style={{ flex: 1, justifyContent: "center" }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: 16 }}>check</span>
+                {actionLoading === approveModal.request.id ? "Approving..." : "Approve & Generate Trips"}
+              </button>
+              <button
+                className="btn-secondary"
+                onClick={() => { setApproveModal(null); setSelectedTemplateId(""); }}
+                style={{ flex: 1, justifyContent: "center" }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -210,7 +305,7 @@ export default function ShiftRequests() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 8, flexShrink: 0 }}>
                   <button
                     className="btn-success"
-                    onClick={() => handleApprove(r.id)}
+                    onClick={() => openApproveModal(r)}
                     disabled={actionLoading === r.id}
                     style={{ padding: "8px 16px", fontSize: 13 }}
                   >

@@ -125,6 +125,22 @@ export interface ApiBooking {
   durationMinutes: number;
 }
 
+export interface ApiShiftTemplate {
+  id: number;
+  name: string;
+  routeId: number;
+  shiftPeriod: string;
+  firstDepartureTime: string;
+  outboundDurationMinutes: number;
+  returnDurationMinutes: number;
+  loadingDurationMinutes: number;
+  intervalMinutes: number;
+  systemCount: number;
+  roundTripCount: number;
+  totalSeats: number;
+  isActive: boolean;
+}
+
 export interface ApiShift {
   id: number;
   driverId: number;
@@ -301,6 +317,7 @@ export const api = {
       tripsPerDay: number;
       totalSeats: number;
       notes?: string;
+      shiftTemplateId?: number;
     }) =>
       request<{ request: ApiShiftRequest }>("/shift-requests", {
         method: "POST",
@@ -308,6 +325,11 @@ export const api = {
       }),
     getForDriver: (driverId: number) =>
       request<ApiShiftRequest[]>(`/shift-requests/driver/${driverId}`),
+  },
+
+  shiftTemplates: {
+    getAll: () => request<ApiShiftTemplate[]>("/shift-templates?activeOnly=1"),
+    getForRoute: (routeId: number) => request<ApiShiftTemplate[]>(`/shift-templates?routeId=${routeId}&activeOnly=1`),
   },
 
   ratings: {

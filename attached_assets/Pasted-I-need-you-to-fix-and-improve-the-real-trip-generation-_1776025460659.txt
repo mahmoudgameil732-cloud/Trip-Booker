@@ -1,0 +1,228 @@
+I need you to fix and improve the real trip generation and admin control logic in Muasla | مواصلة.
+
+IMPORTANT:
+- Do NOT use fake or demo data
+- Use real database-backed logic only
+- Trips generated from approved driver shifts must appear for Riders too
+- Admin must have full control over Trips and Shift Management
+- I want flexible equations/rules for shift timing generation
+
+==================================================
+1) FIX: APPROVED DRIVER TRIPS MUST APPEAR TO RIDERS
+==================================================
+
+Current problem:
+- Driver requests a shift
+- Admin approves it
+- Trips are generated or shown to Driver
+- BUT these trips do NOT appear to Riders in search
+
+This is wrong.
+
+Required behavior:
+- Any trip generated from an approved driver shift must also appear automatically in Rider search results
+- Rider should see the same real trips that belong to approved shifts
+- Only valid upcoming trips should appear
+- No expired trips
+- No fake trips
+
+Flow must be:
+Driver requests shift →
+Admin approves →
+Trips generated/stored in DB →
+Driver sees them →
+Rider also sees them when searching the same route
+
+==================================================
+2) FULL ADMIN CONTROL IN TRIP MANAGEMENT
+==================================================
+
+Upgrade the Admin Trip Management page to give full control.
+
+Admin must be able to:
+- view all trips
+- create trip manually if needed
+- edit trip
+- delete trip
+- cancel trip
+- filter trips
+- search trips
+- sort trips
+- change trip status
+- view route, driver, shift, seats, and booking counts
+
+Filters should include:
+- by route
+- by driver
+- by station
+- by shift
+- by status
+- by date
+- by time period
+
+Trip statuses can include:
+- pending
+- scheduled
+- boarding
+- departed
+- completed
+- cancelled
+
+==================================================
+3) FULL ADMIN CONTROL IN SHIFT MANAGEMENT
+==================================================
+
+Upgrade the Admin Shift Management page too.
+
+Admin must be able to:
+- view all shift requests
+- approve/reject requests
+- edit shift settings
+- activate/deactivate shift
+- delete shift
+- filter/search shifts
+- see which driver requested which shift
+- see which route and station it belongs to
+
+==================================================
+4) SHIFT EQUATION / TIMING RULES ENGINE
+==================================================
+
+I want Shift Management to become a timing rules engine.
+
+I do NOT want fixed hardcoded trips.
+
+I want Admin to control the equations/rules that generate trips for a shift.
+
+For each shift template, Admin should be able to define:
+
+- shift name (Morning / Evening / custom)
+- route
+- start point
+- end point
+- first departure time
+- trip duration from start to destination
+- return trip duration
+- loading duration
+- interval between systems
+- number of systems
+- number of repeated round trips
+
+Example:
+Route: Nakla → Mansouria
+Shift: Morning
+
+Admin can set:
+- first departure from Nakla = 8:00
+- arrival Mansouria = 8:45
+- depart back from Mansouria = 9:00
+- arrive Nakla = 9:45
+- each next system starts every 30 minutes
+- total round trips = 5
+- total trips = 10 (5 outgoing + 5 return)
+
+I want Admin to be able to change these timing equations/rules freely.
+
+==================================================
+5) DRIVER REQUEST SHOULD USE ADMIN SHIFT RULES
+==================================================
+
+When Driver requests a shift:
+- Driver should choose a route and shift type
+- The actual trip generation must follow the Admin-defined shift equations/rules
+- Driver should not invent the schedule manually
+- Driver only requests the shift
+- Admin rules generate the actual trips after approval
+
+==================================================
+6) DRIVER VIEW AFTER APPROVAL
+==================================================
+
+After Admin approves the shift:
+- Driver should see all the generated trip times for that shift
+- These trips must come from the Admin-defined shift equations
+- Driver sees:
+  - departure time
+  - arrival time
+  - route
+  - trip direction
+  - booked seats
+  - available seats
+
+==================================================
+7) RIDER VIEW OF THOSE SAME TRIPS
+==================================================
+
+Rider must see the same trips in search results.
+
+If Rider searches:
+- route name
+- from station
+- to station
+
+Then show:
+- all available real trip times during the day
+- generated from approved shifts
+- filtered correctly by route and upcoming time
+
+This must be the SAME source of truth as Driver trip list.
+
+==================================================
+8) DATABASE / LOGIC REQUIREMENTS
+==================================================
+
+Please add/update the database and backend logic as needed.
+
+At minimum, ensure support for:
+
+shift_templates:
+- id
+- name
+- route_id
+- first_departure_time
+- outbound_duration_minutes
+- return_duration_minutes
+- loading_duration_minutes
+- interval_minutes
+- system_count
+- round_trip_count
+- is_active
+
+driver_shift_requests:
+- id
+- driver_id
+- route_id
+- shift_template_id
+- status (pending / approved / rejected)
+
+trips:
+- id
+- route_id
+- driver_id
+- shift_template_id
+- departure_station_id
+- arrival_station_id
+- departure_time
+- arrival_time
+- direction
+- status
+- trip_date
+
+Make sure trips are queryable by both:
+- Driver
+- Rider
+- Admin
+
+==================================================
+9) OUTPUT
+==================================================
+
+Show me:
+- how trips now become visible to Riders after Admin approval
+- what controls were added to Trip Management
+- what controls were added to Shift Management
+- how the shift timing equations/rules work
+- what DB/backend changes were made
+
+Do NOT just explain.
+Implement the fixes and the new admin controls fully.

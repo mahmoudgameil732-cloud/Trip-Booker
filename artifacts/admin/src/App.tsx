@@ -10,6 +10,7 @@ import StationsManagement from "@/pages/StationsManagement";
 import AreaManagement from "@/pages/AreaManagement";
 import ShiftManagement from "@/pages/ShiftManagement";
 import ShiftRequests from "@/pages/ShiftRequests";
+import ShiftTemplates from "@/pages/ShiftTemplates";
 import QueueMonitoring from "@/pages/QueueMonitoring";
 import TripManagement from "@/pages/TripManagement";
 import BookingManagement from "@/pages/BookingManagement";
@@ -35,6 +36,7 @@ function AppRoutes() {
         <Route path="/stations" component={StationsManagement} />
         <Route path="/areas" component={AreaManagement} />
         <Route path="/shifts" component={ShiftManagement} />
+        <Route path="/shift-templates" component={ShiftTemplates} />
         <Route path="/shift-requests" component={ShiftRequests} />
         <Route path="/queue" component={QueueMonitoring} />
         <Route path="/trips" component={TripManagement} />
