@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, type ApiDriver, type ApiUser } from "@/lib/api";
+import { api, type ApiDriver, type ApiTrip, type ApiUser } from "@/lib/api";
 
 export type VehicleType = "microbus" | "car";
 export type ShiftPeriod = "morning" | "afternoon" | "night";
@@ -34,10 +34,14 @@ export interface QueueInfo {
 
 export interface ActiveTrip {
   id: string;
+  dbId?: number;
   route: string;
   from: string;
   to: string;
   departureTime: string;
+  arrivalTime?: string;
+  durationMinutes?: number;
+  loadingMinutes?: number;
   totalSeats: number;
   bookedSeats: number;
   earnings: number;
@@ -56,8 +60,10 @@ interface DriverContextType {
   joinQueue: () => void;
   leaveQueue: () => void;
   markArrived: () => void;
-  startTrip: () => void;
-  endTrip: () => void;
+  selectTripForDeparture: (trip: ApiTrip) => void;
+  startTrip: () => Promise<void>;
+  arriveAtDestination: () => Promise<void>;
+  endTrip: () => Promise<void>;
   updateShift: (shift: ShiftPeriod) => void;
 }
 
@@ -142,21 +148,20 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signup = useCallback(async (data: Partial<DriverProfile> & { password: string }) => {
-    const { user, sessionToken, driver: driverRecord } = await api.auth.signup({
+    const { user, driver: driverRecord } = await api.auth.signup({
       name: data.name ?? "",
       phone: data.phone ?? "",
       email: data.email,
       password: data.password,
       role: "driver",
     });
-    const createdUser = user;
 
     const profile: DriverProfile = {
-      id: String(user.id ?? createdUser.id),
+      id: String(user.id),
       dbId: driverRecord?.id,
-      name: user.name ?? createdUser.name,
-      phone: user.phone ?? createdUser.phone,
-      email: (user.email ?? createdUser.email) ?? "",
+      name: user.name,
+      phone: user.phone,
+      email: (user.email) ?? "",
       country: data.country ?? "Egypt",
       station: driverRecord?.station ?? data.station ?? "Ramses Square Central",
       vehicleType: (driverRecord?.vehicleType ?? data.vehicleType ?? "microbus") as VehicleType,
@@ -208,28 +213,61 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
     setQueue((q) => ({ ...q, status: "loading", position: 1, estimatedWaitMinutes: 2 }));
   }, [driver]);
 
-  const startTrip = useCallback(() => {
+  const selectTripForDeparture = useCallback((trip: ApiTrip) => {
+    setActiveTrip({
+      id: String(trip.id),
+      dbId: trip.id,
+      route: trip.routeName ?? `${trip.fromCity} → ${trip.toCity}`,
+      from: trip.fromCity ?? "",
+      to: trip.toCity ?? "",
+      departureTime: trip.departureTime,
+      arrivalTime: trip.arrivalTime ?? undefined,
+      durationMinutes: trip.durationMinutes,
+      loadingMinutes: trip.loadingMinutes,
+      totalSeats: trip.totalSeats ?? 14,
+      bookedSeats: trip.bookedSeats ?? 0,
+      earnings: 0,
+      startedAt: null,
+    });
+  }, []);
+
+  const startTrip = useCallback(async () => {
     if (driver?.dbId) {
       api.queue.updateStatus(driver.dbId, "departed").catch(() => {});
     }
-    setActiveTrip((t) => t ? { ...t, startedAt: new Date().toISOString() } : {
-      id: "trip_live_" + Date.now(),
-      route: "Cairo — Alexandria Express",
-      from: driver?.station ?? "Ramses Square Central",
-      to: "Alexandria Sidi Gaber",
-      departureTime: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      totalSeats: 14,
-      bookedSeats: 0,
-      earnings: 0,
-      startedAt: new Date().toISOString(),
+    if (activeTrip?.dbId) {
+      try {
+        await api.trips.updateStatus(activeTrip.dbId, "active");
+      } catch {
+        // continue even if status update fails
+      }
+    }
+    setActiveTrip((t) => {
+      if (!t) return t;
+      return { ...t, startedAt: new Date().toISOString() };
     });
     setQueue({ status: "departed", position: 0, totalDrivers: 18, estimatedWaitMinutes: 0 });
-  }, [driver]);
+  }, [driver, activeTrip]);
 
-  const endTrip = useCallback(() => {
+  const arriveAtDestination = useCallback(async () => {
+    if (activeTrip?.dbId) {
+      try {
+        await api.trips.updateStatus(activeTrip.dbId, "arrived");
+      } catch {
+        // continue even if API fails
+      }
+    }
+  }, [activeTrip]);
+
+  const endTrip = useCallback(async () => {
+    if (activeTrip?.dbId) {
+      try {
+        await api.trips.updateStatus(activeTrip.dbId, "completed");
+      } catch {}
+    }
     setActiveTrip(null);
     setQueue(DEFAULT_QUEUE);
-  }, []);
+  }, [activeTrip]);
 
   const updateShift = useCallback((shift: ShiftPeriod) => {
     setDriver((d) => {
@@ -254,7 +292,9 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
         joinQueue,
         leaveQueue,
         markArrived,
+        selectTripForDeparture,
         startTrip,
+        arriveAtDestination,
         endTrip,
         updateShift,
       }}

@@ -1,7 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -13,15 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type ShiftPeriod, useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
-
-const STATIONS = [
-  "Ramses Square Central",
-  "Giza Main Station",
-  "Heliopolis Transit Hub",
-  "Maadi Metro Interchange",
-  "October City Terminal",
-  "Alexandria Sidi Gaber",
-];
+import { api, type ApiRoute, type ApiStation } from "@/lib/api";
 
 const SHIFTS: { value: ShiftPeriod; label: string; labelAr: string; sub: string; icon: "sun" | "sunset" | "moon" }[] = [
   { value: "morning", label: "Morning", labelAr: "صباحي", sub: "06:00 AM – 02:00 PM", icon: "sun" },
@@ -38,7 +31,24 @@ export default function DriverShiftScreen() {
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom || 24;
 
   const [selectedShift, setSelectedShift] = useState<ShiftPeriod>(driver?.shift ?? "morning");
-  const [selectedStation, setSelectedStation] = useState(driver?.station ?? "Ramses Square Central");
+  const [selectedStation, setSelectedStation] = useState(driver?.station ?? "");
+
+  const [stations, setStations] = useState<ApiStation[]>([]);
+  const [routes, setRoutes] = useState<ApiRoute[]>([]);
+  const [loadingStations, setLoadingStations] = useState(true);
+
+  useEffect(() => {
+    Promise.all([
+      api.trips.getStations(),
+      api.trips.getRoutes(),
+    ]).then(([stData, rtData]) => {
+      setStations(stData);
+      setRoutes(rtData);
+      if (!selectedStation && stData.length > 0) {
+        setSelectedStation(driver?.station || stData[0].name);
+      }
+    }).catch(() => {}).finally(() => setLoadingStations(false));
+  }, []);
 
   function handleStartShift() {
     updateShift(selectedShift);
@@ -52,15 +62,13 @@ export default function DriverShiftScreen() {
       contentContainerStyle={{ paddingTop: topPad + 16, paddingBottom: bottomPad + 40, paddingHorizontal: 20 }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Back */}
       <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
         <Feather name="arrow-left" size={22} color={colors.primary} />
       </Pressable>
 
-      {/* Header */}
       <Text style={[styles.title, { color: colors.primary }]}>Shift Selection</Text>
       <Text style={[styles.subtitle, { color: colors.secondary }]}>
-        Ready to start? Select your station and preferred shift period below.
+        Select your station and shift period to begin. / اختر المحطة والشيفت
       </Text>
 
       {/* Station Selection */}
@@ -75,38 +83,35 @@ export default function DriverShiftScreen() {
           </View>
         </View>
 
-        <View style={styles.stationList}>
-          {STATIONS.map((s) => {
-            const active = selectedStation === s;
-            return (
-              <Pressable
-                key={s}
-                onPress={() => setSelectedStation(s)}
-                style={[
-                  styles.stationOption,
-                  {
-                    backgroundColor: active ? "#e8f0fe" : colors.surfaceContainerLow,
-                    borderColor: active ? colors.primary : "transparent",
-                  },
-                ]}
-              >
-                <Feather name="navigation" size={14} color={active ? colors.primary : colors.outline} />
-                <Text style={[styles.stationText, { color: active ? colors.primary : colors.onSurface }]}>
-                  {s}
-                </Text>
-                {active && <Feather name="check" size={14} color={colors.primary} style={{ marginLeft: "auto" }} />}
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <View style={[styles.nearbyNote, { backgroundColor: colors.surfaceContainerLow }]}>
-          <Feather name="info" size={14} color="#602100" />
-          <Text style={[styles.nearbyText, { color: colors.onSurfaceVariant }]}>
-            Your current location is nearest to{" "}
-            <Text style={{ color: colors.foreground, fontWeight: "700" }}>{selectedStation}</Text>.
-          </Text>
-        </View>
+        {loadingStations ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <View style={styles.stationList}>
+            {stations.map((s) => {
+              const active = selectedStation === s.name;
+              return (
+                <Pressable
+                  key={s.id}
+                  onPress={() => setSelectedStation(s.name)}
+                  style={[
+                    styles.stationOption,
+                    {
+                      backgroundColor: active ? "#e8f0fe" : colors.surfaceContainerLow,
+                      borderColor: active ? colors.primary : "transparent",
+                    },
+                  ]}
+                >
+                  <Feather name="navigation" size={14} color={active ? colors.primary : colors.outline} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.stationText, { color: active ? colors.primary : colors.onSurface }]}>{s.name}</Text>
+                    <Text style={[styles.stationCity, { color: active ? "#4f5e82" : colors.mutedForeground }]}>{s.city}</Text>
+                  </View>
+                  {active && <Feather name="check" size={14} color={colors.primary} />}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </View>
 
       {/* Shift Period */}
@@ -150,10 +155,41 @@ export default function DriverShiftScreen() {
         </View>
       </View>
 
+      {/* Available Routes */}
+      {routes.length > 0 && (
+        <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
+          <View style={styles.cardHeader}>
+            <View style={[styles.cardHeaderIcon, { backgroundColor: "#e8f0fe" }]}>
+              <Feather name="map" size={18} color={colors.primary} />
+            </View>
+            <View>
+              <Text style={[styles.cardTitle, { color: colors.foreground }]}>Available Routes</Text>
+              <Text style={[styles.cardSub, { color: colors.mutedForeground }]}>
+                {routes.length} active route{routes.length !== 1 ? "s" : ""} assigned by admin
+              </Text>
+            </View>
+          </View>
+          <View style={styles.routeList}>
+            {routes.map((r) => (
+              <View key={r.id} style={[styles.routeRow, { borderBottomColor: colors.border }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.routeName, { color: colors.foreground }]}>{r.name}</Text>
+                  <Text style={[styles.routeSub, { color: colors.mutedForeground }]}>
+                    {r.fromCity} → {r.toCity} · {r.durationMinutes}min
+                  </Text>
+                </View>
+                <Text style={[styles.routePrice, { color: colors.primary }]}>EGP {r.price}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
       {/* Start Shift CTA */}
       <Pressable
         onPress={handleStartShift}
-        style={({ pressed }) => [styles.startBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 }]}
+        disabled={!selectedStation}
+        style={({ pressed }) => [styles.startBtn, { backgroundColor: colors.primary, opacity: pressed || !selectedStation ? 0.75 : 1 }]}
       >
         <Feather name="play" size={20} color="#fff" />
         <View>
@@ -183,15 +219,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1.5,
   },
-  stationText: { fontSize: 14, fontWeight: "600", flex: 1 },
-  nearbyNote: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-  },
-  nearbyText: { fontSize: 13, fontWeight: "400", flex: 1, lineHeight: 18 },
+  stationText: { fontSize: 14, fontWeight: "600" },
+  stationCity: { fontSize: 11, fontWeight: "500", marginTop: 1 },
   shiftList: { gap: 8 },
   shiftOption: {
     flexDirection: "row",
@@ -203,6 +232,11 @@ const styles = StyleSheet.create({
   },
   shiftLabel: { fontSize: 14, fontWeight: "700" },
   shiftSub: { fontSize: 12, fontWeight: "500", marginTop: 2 },
+  routeList: { gap: 0 },
+  routeRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, gap: 10 },
+  routeName: { fontSize: 14, fontWeight: "700" },
+  routeSub: { fontSize: 12, fontWeight: "400", marginTop: 2 },
+  routePrice: { fontSize: 14, fontWeight: "800" },
   startBtn: {
     flexDirection: "row",
     alignItems: "center",

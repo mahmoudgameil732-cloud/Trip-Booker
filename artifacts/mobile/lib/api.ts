@@ -46,6 +46,28 @@ export interface ApiStation {
   city: string;
 }
 
+export interface ApiRoute {
+  id: number;
+  name: string;
+  fromCity: string;
+  toCity: string;
+  price: number;
+  durationMinutes: number;
+  loadingMinutes: number;
+  fromStationId: number | null;
+  toStationId: number | null;
+}
+
+export interface ApiBookingRider {
+  id: number;
+  seats: number;
+  seatNumbers: string;
+  riderId: number;
+  totalPrice: number;
+  riderName: string | null;
+  riderPhone: string | null;
+}
+
 export interface ApiTrip {
   id: number;
   departureTime: string;
@@ -65,6 +87,8 @@ export interface ApiTrip {
   driverName: string | null;
   bookedSeats: number;
   availableSeats: number;
+  takenSeatNums?: number[];
+  bookings?: ApiBookingRider[];
 }
 
 export interface ApiBooking {
@@ -76,12 +100,24 @@ export interface ApiBooking {
   createdAt: string;
   tripId: number;
   departureTime: string;
+  arrivalTime: string | null;
   tripStatus: string;
+  driverId: number | null;
   routeName: string;
   fromCity: string;
   toCity: string;
   price: number;
   durationMinutes: number;
+}
+
+export interface ApiRating {
+  id: number;
+  score: number;
+  comment: string | null;
+  raterRole: string;
+  tripId: number;
+  createdAt: string;
+  raterName: string | null;
 }
 
 export const api = {
@@ -120,14 +156,20 @@ export const api = {
 
   trips: {
     getStations: () => request<ApiStation[]>("/trips/stations"),
+    getRoutes: () => request<ApiRoute[]>("/trips/routes"),
     search: (from?: string, to?: string) => {
       const params = new URLSearchParams();
       if (from) params.set("from", from);
       if (to) params.set("to", to);
       return request<ApiTrip[]>(`/trips?${params.toString()}`);
     },
-    getById: (id: number) => request<ApiTrip & { takenSeatNums: number[]; bookings: unknown[] }>(`/trips/${id}`),
+    getById: (id: number) => request<ApiTrip>(`/trips/${id}`),
     getDriverTrips: (driverId: number) => request<ApiTrip[]>(`/trips/driver/${driverId}`),
+    updateStatus: (tripId: number, status: string) =>
+      request<{ trip: ApiTrip }>(`/trips/${tripId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
   },
 
   bookings: {
@@ -171,5 +213,25 @@ export const api = {
       request<{ success: boolean }>(`/notifications/${id}/read`, { method: "PATCH" }),
     markAllRead: (userId: number) =>
       request<{ success: boolean }>(`/notifications/read-all/${userId}`, { method: "PATCH" }),
+  },
+
+  ratings: {
+    submit: (data: {
+      raterId: number;
+      rateeId: number;
+      tripId: number;
+      bookingId?: number;
+      score: number;
+      comment?: string;
+      raterRole: "rider" | "driver";
+    }) =>
+      request<{ rating: ApiRating }>("/ratings", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    check: (raterId: number, tripId: number) =>
+      request<{ hasRated: boolean }>(`/ratings/check/${raterId}/${tripId}`),
+    getForDriver: (driverId: number) =>
+      request<ApiRating[]>(`/ratings/driver/${driverId}`),
   },
 };

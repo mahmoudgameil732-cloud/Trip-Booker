@@ -1,4 +1,4 @@
-import { Feather, MaterialIcons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -10,23 +10,16 @@ interface Props {
   onPress: () => void;
 }
 
-function AmenityIcon({ name, color }: { name: string; color: string }) {
-  if (name === "wifi") return <Feather name="wifi" size={12} color={color} />;
-  if (name === "ac") return <MaterialIcons name="ac-unit" size={12} color={color} />;
-  if (name === "usb") return <MaterialIcons name="usb" size={12} color={color} />;
-  if (name === "meals") return <MaterialIcons name="restaurant" size={12} color={color} />;
-  return null;
+function seatColor(available: number): string {
+  if (available === 0) return "#dc2626";
+  if (available <= 3) return "#d97706";
+  return "#16a34a";
 }
 
 export function TripCard({ trip, onPress }: Props) {
   const colors = useColors();
-
-  const busTypeColor =
-    trip.busType === "VIP"
-      ? colors.primary
-      : trip.busType === "Express"
-      ? "#0d47a1"
-      : colors.secondary;
+  const seats = trip.seatsAvailable;
+  const sc = seatColor(seats);
 
   return (
     <Pressable
@@ -44,10 +37,10 @@ export function TripCard({ trip, onPress }: Props) {
             {trip.busType} · {trip.operator}
           </Text>
         </View>
-        <View style={styles.seatRow}>
-          <Feather name="users" size={12} color={colors.primary} />
-          <Text style={[styles.seatText, { color: colors.primary }]}>
-            {trip.seatsAvailable} seats left
+        <View style={[styles.seatBadge, { backgroundColor: sc + "18", borderColor: sc }]}>
+          <Feather name="users" size={12} color={sc} />
+          <Text style={[styles.seatText, { color: sc }]}>
+            {seats === 0 ? "Full" : `${seats} left`}
           </Text>
         </View>
       </View>
@@ -74,16 +67,16 @@ export function TripCard({ trip, onPress }: Props) {
       </View>
 
       <View style={styles.footer}>
-        <View style={styles.amenities}>
-          {trip.amenities.map((a) => (
-            <View key={a} style={[styles.amenityChip, { backgroundColor: colors.surfaceContainerLow }]}>
-              <AmenityIcon name={a} color={colors.mutedForeground} />
-            </View>
-          ))}
+        <View style={styles.footerLeft}>
           <View style={styles.ratingRow}>
             <Feather name="star" size={12} color="#f59e0b" />
             <Text style={[styles.rating, { color: colors.foreground }]}>{trip.rating}</Text>
           </View>
+          {seats > 0 && seats <= 3 && (
+            <View style={[styles.urgencyChip, { backgroundColor: "#fef3c7" }]}>
+              <Text style={{ color: "#92400e", fontSize: 10, fontWeight: "700" }}>Only {seats} left!</Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.priceBlock}>
@@ -105,117 +98,35 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
-  header: {
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
+  badgeText: { fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5 },
+  seatBadge: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
-  },
-  badge: {
+    gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 999,
+    borderWidth: 1.5,
   },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  seatRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  seatText: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  timeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 16,
-  },
-  timeBlock: {
-    gap: 4,
-  },
-  time: {
-    fontSize: 22,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-  },
-  city: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  durationBlock: {
-    flex: 1,
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 12,
-  },
-  duration: {
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  line: {
-    flexDirection: "row",
-    alignItems: "center",
-    width: "100%",
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  lineBar: {
-    flex: 1,
-    height: 1.5,
-  },
-  dotDest: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    borderWidth: 2,
-  },
-  footer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  amenities: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  amenityChip: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ratingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    marginLeft: 4,
-  },
-  rating: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  priceBlock: {
-    alignItems: "flex-end",
-  },
-  priceLabel: {
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  price: {
-    fontSize: 20,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-  },
+  seatText: { fontSize: 12, fontWeight: "800" },
+  timeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
+  timeBlock: { gap: 4 },
+  time: { fontSize: 22, fontWeight: "800", letterSpacing: -0.5 },
+  city: { fontSize: 12, fontWeight: "600" },
+  durationBlock: { flex: 1, alignItems: "center", gap: 4, paddingHorizontal: 12 },
+  duration: { fontSize: 11, fontWeight: "600" },
+  line: { flexDirection: "row", alignItems: "center", width: "100%" },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  lineBar: { flex: 1, height: 1.5 },
+  dotDest: { width: 6, height: 6, borderRadius: 3, borderWidth: 2 },
+  footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  footerLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
+  ratingRow: { flexDirection: "row", alignItems: "center", gap: 3 },
+  rating: { fontSize: 12, fontWeight: "700" },
+  urgencyChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  priceBlock: { alignItems: "flex-end" },
+  priceLabel: { fontSize: 10, fontWeight: "600" },
+  price: { fontSize: 20, fontWeight: "800", letterSpacing: -0.5 },
 });

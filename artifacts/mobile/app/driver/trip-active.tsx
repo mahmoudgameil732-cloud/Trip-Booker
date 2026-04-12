@@ -1,7 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -13,19 +15,77 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
+import { api, type ApiTrip } from "@/lib/api";
+
+function formatDuration(minutes?: number) {
+  if (!minutes) return "—";
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h > 0 ? `${h}h ${m > 0 ? m + "m" : ""}`.trim() : `${m}m`;
+}
 
 export default function DriverTripActiveScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { activeTrip } = useDriver();
+  const { activeTrip, arriveAtDestination, endTrip } = useDriver();
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom || 24;
 
-  const progress = 73;
-  const distanceDone = 6.2;
-  const distanceTotal = 8.5;
-  const passengers = activeTrip?.bookedSeats ?? 14;
+  const [tripData, setTripData] = useState<ApiTrip | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [arriving, setArriving] = useState(false);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const fetchTrip = useCallback(async () => {
+    if (!activeTrip?.dbId) return;
+    try {
+      const data = await api.trips.getById(activeTrip.dbId);
+      setTripData(data);
+    } catch {}
+  }, [activeTrip?.dbId]);
+
+  useEffect(() => {
+    fetchTrip().finally(() => setLoading(false));
+    intervalRef.current = setInterval(fetchTrip, 10000);
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [fetchTrip]);
+
+  const bookedSeats = tripData?.bookedSeats ?? activeTrip?.bookedSeats ?? 0;
+  const totalSeats = tripData?.totalSeats ?? activeTrip?.totalSeats ?? 14;
+  const availableSeats = tripData?.availableSeats ?? (totalSeats - bookedSeats);
+  const bookings = tripData?.bookings ?? [];
+  const occupancyPct = Math.round((bookedSeats / totalSeats) * 100);
+  const duration = formatDuration(tripData?.durationMinutes ?? activeTrip?.durationMinutes);
+
+  const handleArrived = () => {
+    Alert.alert(
+      "Mark as Arrived / تم الوصول",
+      "This will notify all passengers that you've arrived at the destination. Are you sure?",
+      [
+        { text: "Not yet", style: "cancel" },
+        {
+          text: "Yes, Arrived",
+          style: "default",
+          onPress: async () => {
+            setArriving(true);
+            try {
+              await arriveAtDestination();
+              router.replace({
+                pathname: "/driver/rate-riders",
+                params: { tripId: String(activeTrip?.dbId ?? "") },
+              });
+            } catch {
+              setArriving(false);
+              Alert.alert("Error", "Could not update trip status. Please try again.");
+            }
+          },
+        },
+      ]
+    );
+  };
 
   return (
     <ScrollView
@@ -33,127 +93,131 @@ export default function DriverTripActiveScreen() {
       contentContainerStyle={{ paddingTop: topPad + 16, paddingBottom: bottomPad + 40, paddingHorizontal: 20 }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Back */}
       <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
         <Feather name="arrow-left" size={22} color={colors.primary} />
       </Pressable>
 
-      {/* Top status bar */}
-      <View style={styles.topRow}>
-        <View style={[styles.routeCard, { backgroundColor: colors.surfaceContainerLowest }]}>
-          <Text style={[styles.routeLabel, { color: colors.primary }]}>CURRENT ROUTE</Text>
-          <Text style={[styles.routeName, { color: colors.foreground }]}>{activeTrip?.route ?? "Maadi — Tahrir Square"}</Text>
-          <View style={styles.etaRow}>
-            <Feather name="clock" size={13} color={colors.mutedForeground} />
-            <Text style={[styles.etaText, { color: colors.mutedForeground }]}>ETA: 12 mins</Text>
-          </View>
-        </View>
+      <View style={[styles.statusPill, { backgroundColor: "#dcfce7", alignSelf: "flex-start", marginBottom: 20 }]}>
+        <View style={[styles.pulseDot, { backgroundColor: "#16a34a" }]} />
+        <Text style={{ color: "#166534", fontSize: 13, fontWeight: "700" }}>Trip In Progress · نشط</Text>
+      </View>
 
-        <View style={{ gap: 10 }}>
-          <View style={[styles.gpsPill, { backgroundColor: colors.surfaceContainerLowest }]}>
-            <View style={styles.gpsDot} />
-            <Text style={[styles.gpsText, { color: colors.foreground }]}>GPS: Strong</Text>
+      {/* Route & Times */}
+      <View style={[styles.tripInfoCard, { backgroundColor: colors.surfaceContainerLowest }]}>
+        <Text style={[styles.routeLabel, { color: colors.primary }]}>ACTIVE ROUTE</Text>
+        <Text style={[styles.routeName, { color: colors.foreground }]}>
+          {tripData?.routeName ?? activeTrip?.route ?? "—"}
+        </Text>
+        <View style={styles.timesRow}>
+          <View style={styles.timeBlock}>
+            <Text style={[styles.timeValue, { color: colors.foreground }]}>{tripData?.departureTime ?? activeTrip?.departureTime ?? "—"}</Text>
+            <Text style={[styles.timeLabel, { color: colors.mutedForeground }]}>{tripData?.fromCity ?? activeTrip?.from ?? "—"}</Text>
           </View>
-          <View style={[styles.passengerCard, { backgroundColor: colors.surfaceContainerLowest }]}>
-            <View style={[styles.passengerIcon, { backgroundColor: "#e8f0fe" }]}>
-              <Feather name="users" size={16} color={colors.primary} />
-            </View>
-            <View>
-              <Text style={[styles.passengerLabel, { color: colors.mutedForeground }]}>OCCUPANCY</Text>
-              <Text style={[styles.passengerNum, { color: colors.foreground }]}>{passengers} Pass.</Text>
-            </View>
+          <View style={styles.durationBlock}>
+            <Feather name="arrow-right" size={18} color={colors.primary} />
+            <Text style={[styles.durationText, { color: colors.mutedForeground }]}>{duration}</Text>
+          </View>
+          <View style={[styles.timeBlock, { alignItems: "flex-end" }]}>
+            <Text style={[styles.timeValue, { color: colors.foreground }]}>{tripData?.arrivalTime ?? activeTrip?.arrivalTime ?? "—"}</Text>
+            <Text style={[styles.timeLabel, { color: colors.mutedForeground }]}>{tripData?.toCity ?? activeTrip?.to ?? "—"}</Text>
           </View>
         </View>
       </View>
 
-      {/* Map placeholder */}
-      <View style={[styles.mapBox, { backgroundColor: colors.surfaceContainerHigh }]}>
-        <Feather name="map" size={48} color={colors.border} />
-        <Text style={[styles.mapLabel, { color: colors.mutedForeground }]}>Live Map · GPS Active</Text>
-        <View style={[styles.mapOverlay, { backgroundColor: colors.surfaceContainerLowest }]}>
-          <Feather name="navigation" size={16} color={colors.foreground} />
-          <Text style={[styles.mapOverlayText, { color: colors.foreground }]}>Verify GPS Location</Text>
-        </View>
-      </View>
-
-      {/* Progress Card */}
-      <View style={[styles.progressCard, { backgroundColor: colors.surfaceContainerLowest }]}>
-        <View style={styles.progressHeader}>
+      {/* Seat Occupancy */}
+      <View style={[styles.seatsCard, { backgroundColor: colors.surfaceContainerLowest }]}>
+        <View style={styles.seatsHeader}>
           <View>
-            <Text style={[styles.progressTitle, { color: colors.foreground }]}>Trip Progress</Text>
-            <Text style={[styles.progressSub, { color: colors.mutedForeground }]}>
-              {distanceDone} km / {distanceTotal} km completed
-            </Text>
+            <Text style={[styles.seatsTitle, { color: colors.foreground }]}>Seat Occupancy</Text>
+            <Text style={[styles.seatsSub, { color: colors.mutedForeground }]}>Real-time updates every 10s</Text>
           </View>
-          <Text style={[styles.progressPercent, { color: colors.primary }]}>{progress}%</Text>
+          {loading && <ActivityIndicator size="small" color={colors.primary} />}
         </View>
-        <View style={[styles.progressBar, { backgroundColor: colors.surfaceContainerHighest }]}>
-          <View style={[styles.progressFill, { backgroundColor: colors.primary, width: `${progress}%` }]} />
+        <View style={styles.seatsStats}>
+          <View style={styles.seatStat}>
+            <Text style={[styles.seatStatNum, { color: colors.primary }]}>{bookedSeats}</Text>
+            <Text style={[styles.seatStatLabel, { color: colors.mutedForeground }]}>Booked</Text>
+          </View>
+          <View style={[styles.seatDivider, { backgroundColor: colors.border }]} />
+          <View style={styles.seatStat}>
+            <Text style={[styles.seatStatNum, { color: availableSeats === 0 ? colors.destructive : "#16a34a" }]}>{availableSeats}</Text>
+            <Text style={[styles.seatStatLabel, { color: colors.mutedForeground }]}>Available</Text>
+          </View>
+          <View style={[styles.seatDivider, { backgroundColor: colors.border }]} />
+          <View style={styles.seatStat}>
+            <Text style={[styles.seatStatNum, { color: colors.foreground }]}>{totalSeats}</Text>
+            <Text style={[styles.seatStatLabel, { color: colors.mutedForeground }]}>Total</Text>
+          </View>
         </View>
-        <View style={styles.progressStats}>
-          {[
-            { icon: "activity" as const, label: "SPEED", value: "45 km/h" },
-            { icon: "dollar-sign" as const, label: "EARNINGS", value: `EGP ${((distanceDone / distanceTotal) * 720).toFixed(0)}` },
-            { icon: "clock" as const, label: "ELAPSED", value: "47 min" },
-          ].map((s) => (
-            <View key={s.label} style={styles.progressStat}>
-              <View style={[styles.progressStatIcon, { backgroundColor: colors.surfaceContainerLow }]}>
-                <Feather name={s.icon} size={16} color={colors.onSurfaceVariant} />
+        <View style={[styles.occupancyBar, { backgroundColor: colors.surfaceContainerHighest }]}>
+          <View
+            style={[
+              styles.occupancyFill,
+              {
+                backgroundColor: occupancyPct >= 90 ? "#16a34a" : occupancyPct >= 60 ? colors.primary : "#f59e0b",
+                width: `${Math.min(occupancyPct, 100)}%`,
+              },
+            ]}
+          />
+        </View>
+        <Text style={[styles.occupancyLabel, { color: colors.mutedForeground }]}>{occupancyPct}% full</Text>
+      </View>
+
+      {/* Live Bookings */}
+      <View style={[styles.bookingsCard, { backgroundColor: colors.surfaceContainerLowest }]}>
+        <View style={styles.bookingsHeader}>
+          <Text style={[styles.bookingsTitle, { color: colors.foreground }]}>Booked Passengers</Text>
+          <View style={[styles.countBadge, { backgroundColor: colors.primary }]}>
+            <Text style={styles.countBadgeText}>{bookings.length}</Text>
+          </View>
+        </View>
+        {bookings.length === 0 ? (
+          <Text style={[styles.noBookings, { color: colors.mutedForeground }]}>No bookings yet</Text>
+        ) : (
+          bookings.map((b, idx) => (
+            <View key={b.id} style={[styles.riderRow, idx < bookings.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.border }]}>
+              <View style={[styles.riderAvatar, { backgroundColor: "#e8f0fe" }]}>
+                <Text style={[styles.riderAvatarText, { color: colors.primary }]}>{(b.riderName ?? "?")[0].toUpperCase()}</Text>
               </View>
-              <View>
-                <Text style={[styles.progressStatLabel, { color: colors.mutedForeground }]}>{s.label}</Text>
-                <Text style={[styles.progressStatValue, { color: colors.foreground }]}>{s.value}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.riderName, { color: colors.foreground }]}>{b.riderName ?? "Unknown Rider"}</Text>
+                <Text style={[styles.riderSub, { color: colors.mutedForeground }]}>
+                  {b.seats} seat{b.seats > 1 ? "s" : ""}{b.seatNumbers ? ` · Seats ${b.seatNumbers}` : ""}
+                </Text>
               </View>
+              <Text style={[styles.riderPhone, { color: colors.mutedForeground }]}>
+                {b.riderPhone ? b.riderPhone.slice(-4).padStart(b.riderPhone.length, "·") : ""}
+              </Text>
             </View>
-          ))}
-        </View>
+          ))
+        )}
       </View>
 
-      {/* Quick actions */}
-      <View style={styles.quickActions}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.quickActionBtn,
-            { backgroundColor: colors.surfaceContainerLow, opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <Feather name="bell" size={20} color={colors.primary} />
-          <Text style={[styles.quickActionText, { color: colors.foreground }]}>Remind Rider</Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [
-            styles.quickActionBtn,
-            { backgroundColor: colors.surfaceContainerLow, opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <Feather name="message-circle" size={20} color={colors.primary} />
-          <Text style={[styles.quickActionText, { color: colors.foreground }]}>Message</Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [
-            styles.quickActionBtn,
-            { backgroundColor: colors.surfaceContainerLow, opacity: pressed ? 0.8 : 1 },
-          ]}
-          onPress={() => router.push("/driver/trips")}
-        >
-          <Feather name="list" size={20} color={colors.primary} />
-          <Text style={[styles.quickActionText, { color: colors.foreground }]}>Seat Map</Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [
-            styles.quickActionBtn,
-            { backgroundColor: "#fef3c7", opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <Feather name="shield" size={20} color="#d97706" />
-          <Text style={[styles.quickActionText, { color: "#92400e" }]}>Safety</Text>
-        </Pressable>
-      </View>
+      {/* ARRIVED button */}
+      <Pressable
+        onPress={handleArrived}
+        disabled={arriving}
+        style={({ pressed }) => [
+          styles.arrivedBtn,
+          { backgroundColor: "#16a34a", opacity: pressed || arriving ? 0.85 : 1 },
+        ]}
+      >
+        {arriving ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <>
+            <Feather name="map-pin" size={22} color="#fff" />
+            <View>
+              <Text style={styles.arrivedBtnTitle}>Mark as Arrived</Text>
+              <Text style={styles.arrivedBtnSub}>تم الوصول</Text>
+            </View>
+          </>
+        )}
+      </Pressable>
 
-      {/* End Trip */}
       <Pressable
         onPress={() => router.push("/driver/end-trip")}
-        style={({ pressed }) => [styles.endTripBtn, { borderColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
+        style={({ pressed }) => [styles.endTripBtn, { borderColor: colors.border, opacity: pressed ? 0.8 : 1 }]}
       >
         <Feather name="check-circle" size={18} color={colors.primary} />
         <Text style={[styles.endTripText, { color: colors.primary }]}>End Trip / إنهاء الرحلة</Text>
@@ -164,62 +228,52 @@ export default function DriverTripActiveScreen() {
 
 const styles = StyleSheet.create({
   backBtn: { marginBottom: 16 },
-  topRow: { flexDirection: "row", gap: 12, marginBottom: 16 },
-  routeCard: { flex: 1, borderRadius: 16, padding: 16, gap: 6 },
+  statusPill: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
+  pulseDot: { width: 8, height: 8, borderRadius: 4 },
+  tripInfoCard: { borderRadius: 20, padding: 20, marginBottom: 14, gap: 12 },
   routeLabel: { fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
-  routeName: { fontSize: 15, fontWeight: "800", lineHeight: 20 },
-  etaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  etaText: { fontSize: 13, fontWeight: "500" },
-  gpsPill: {
+  routeName: { fontSize: 18, fontWeight: "800", lineHeight: 24 },
+  timesRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  timeBlock: { gap: 3 },
+  timeValue: { fontSize: 20, fontWeight: "800", letterSpacing: -0.5 },
+  timeLabel: { fontSize: 11, fontWeight: "600" },
+  durationBlock: { alignItems: "center", gap: 3 },
+  durationText: { fontSize: 11, fontWeight: "600" },
+  seatsCard: { borderRadius: 20, padding: 20, marginBottom: 14, gap: 14 },
+  seatsHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  seatsTitle: { fontSize: 17, fontWeight: "800" },
+  seatsSub: { fontSize: 12, fontWeight: "400", marginTop: 2 },
+  seatsStats: { flexDirection: "row", alignItems: "center", justifyContent: "space-around" },
+  seatStat: { alignItems: "center", gap: 4 },
+  seatStatNum: { fontSize: 36, fontWeight: "900" },
+  seatStatLabel: { fontSize: 11, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 },
+  seatDivider: { width: 1, height: 50 },
+  occupancyBar: { height: 10, borderRadius: 999, overflow: "hidden" },
+  occupancyFill: { height: "100%", borderRadius: 999 },
+  occupancyLabel: { fontSize: 12, fontWeight: "600", textAlign: "right" },
+  bookingsCard: { borderRadius: 20, padding: 20, marginBottom: 14, gap: 12 },
+  bookingsHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
+  bookingsTitle: { fontSize: 17, fontWeight: "800", flex: 1 },
+  countBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
+  countBadgeText: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  noBookings: { textAlign: "center", paddingVertical: 16, fontSize: 14 },
+  riderRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  riderAvatar: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  riderAvatarText: { fontSize: 15, fontWeight: "800" },
+  riderName: { fontSize: 14, fontWeight: "700" },
+  riderSub: { fontSize: 12, fontWeight: "400", marginTop: 2 },
+  riderPhone: { fontSize: 12, fontWeight: "500" },
+  arrivedBtn: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-  },
-  gpsDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#22c55e" },
-  gpsText: { fontSize: 11, fontWeight: "700" },
-  passengerCard: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, padding: 12 },
-  passengerIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  passengerLabel: { fontSize: 9, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.8 },
-  passengerNum: { fontSize: 15, fontWeight: "800" },
-  mapBox: {
-    height: 180,
-    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
-    gap: 8,
-    position: "relative",
+    gap: 14,
+    paddingVertical: 22,
+    borderRadius: 20,
+    marginBottom: 12,
   },
-  mapLabel: { fontSize: 14, fontWeight: "500" },
-  mapOverlay: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    position: "absolute",
-    bottom: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 999,
-  },
-  mapOverlayText: { fontSize: 13, fontWeight: "700" },
-  progressCard: { borderRadius: 20, padding: 20, marginBottom: 16, gap: 16 },
-  progressHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
-  progressTitle: { fontSize: 18, fontWeight: "800" },
-  progressSub: { fontSize: 13, fontWeight: "400", marginTop: 2 },
-  progressPercent: { fontSize: 28, fontWeight: "900" },
-  progressBar: { height: 10, borderRadius: 999, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 999 },
-  progressStats: { flexDirection: "row", gap: 16 },
-  progressStat: { flexDirection: "row", alignItems: "center", gap: 10 },
-  progressStatIcon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  progressStatLabel: { fontSize: 9, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5 },
-  progressStatValue: { fontSize: 13, fontWeight: "700" },
-  quickActions: { flexDirection: "row", gap: 8, marginBottom: 16 },
-  quickActionBtn: { flex: 1, alignItems: "center", gap: 8, padding: 14, borderRadius: 14 },
-  quickActionText: { fontSize: 11, fontWeight: "600", textAlign: "center" },
+  arrivedBtnTitle: { color: "#fff", fontSize: 22, fontWeight: "900" },
+  arrivedBtnSub: { color: "rgba(255,255,255,0.85)", fontSize: 17, fontWeight: "700" },
   endTripBtn: {
     flexDirection: "row",
     alignItems: "center",

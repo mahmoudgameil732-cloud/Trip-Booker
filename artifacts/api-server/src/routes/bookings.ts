@@ -85,7 +85,9 @@ router.get("/my/:riderId", async (req, res) => {
         createdAt: bookingsTable.createdAt,
         tripId: bookingsTable.tripId,
         departureTime: tripsTable.departureTime,
+        arrivalTime: tripsTable.arrivalTime,
         tripStatus: tripsTable.status,
+        driverId: tripsTable.driverId,
         routeName: routesTable.name,
         fromCity: routesTable.fromCity,
         toCity: routesTable.toCity,
@@ -111,13 +113,34 @@ router.patch("/:id/cancel", async (req, res) => {
     const { riderId } = req.body;
     if (isNaN(bookingId) || !riderId) return res.status(400).json({ error: "Invalid request" });
 
+    const [existingBooking] = await db
+      .select({ id: bookingsTable.id, tripId: bookingsTable.tripId })
+      .from(bookingsTable)
+      .where(and(eq(bookingsTable.id, bookingId), eq(bookingsTable.riderId, riderId)))
+      .limit(1);
+
+    if (!existingBooking) return res.status(404).json({ error: "Booking not found" });
+
+    const [trip] = await db
+      .select({ status: tripsTable.status })
+      .from(tripsTable)
+      .where(eq(tripsTable.id, existingBooking.tripId))
+      .limit(1);
+
+    if (trip && trip.status !== "arrived" && trip.status !== "scheduled") {
+      return res.status(400).json({
+        error: "Cannot cancel: trip is currently active. Wait for driver to mark arrival.",
+        errorAr: "لا يمكن الإلغاء: الرحلة نشطة حالياً. انتظر حتى يؤكد السائق الوصول.",
+        tripStatus: trip.status,
+      });
+    }
+
     const [booking] = await db
       .update(bookingsTable)
       .set({ status: "cancelled" })
       .where(and(eq(bookingsTable.id, bookingId), eq(bookingsTable.riderId, riderId)))
       .returning();
 
-    if (!booking) return res.status(404).json({ error: "Booking not found" });
     return res.json({ booking });
   } catch (err) {
     console.error(err);

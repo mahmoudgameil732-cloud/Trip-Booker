@@ -14,7 +14,7 @@ import { z } from "zod/v4";
 export const userRoleEnum = pgEnum("user_role", ["rider", "driver"]);
 export const vehicleTypeEnum = pgEnum("vehicle_type", ["microbus", "car"]);
 export const shiftEnum = pgEnum("shift_period", ["morning", "afternoon", "night"]);
-export const tripStatusEnum = pgEnum("trip_status", ["scheduled", "active", "completed", "cancelled"]);
+export const tripStatusEnum = pgEnum("trip_status", ["scheduled", "active", "arrived", "completed", "cancelled"]);
 export const bookingStatusEnum = pgEnum("booking_status", ["pending", "confirmed", "cancelled", "completed"]);
 export const queueStatusEnum = pgEnum("queue_status", ["idle", "in_queue", "loading", "departed"]);
 export const notifTypeEnum = pgEnum("notif_type", ["queue", "booking", "payment", "system", "approval"]);
@@ -106,6 +106,18 @@ export const notificationsTable = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const ratingsTable = pgTable("ratings", {
+  id: serial("id").primaryKey(),
+  raterId: integer("rater_id").notNull().references(() => usersTable.id),
+  rateeId: integer("ratee_id").notNull().references(() => usersTable.id),
+  tripId: integer("trip_id").notNull().references(() => tripsTable.id),
+  bookingId: integer("booking_id").references(() => bookingsTable.id),
+  score: integer("score").notNull(),
+  comment: text("comment"),
+  raterRole: text("rater_role").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertUserSchema = createInsertSchema(usersTable).omit({ id: true, createdAt: true });
 export const insertBookingSchema = createInsertSchema(bookingsTable).omit({ id: true, createdAt: true });
 export const insertNotifSchema = createInsertSchema(notificationsTable).omit({ id: true, createdAt: true });
@@ -118,5 +130,6 @@ export type Trip = typeof tripsTable.$inferSelect;
 export type Booking = typeof bookingsTable.$inferSelect;
 export type Queue = typeof queueTable.$inferSelect;
 export type Notification = typeof notificationsTable.$inferSelect;
+export type Rating = typeof ratingsTable.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertBooking = z.infer<typeof insertBookingSchema>;
