@@ -18,6 +18,7 @@ export const tripStatusEnum = pgEnum("trip_status", ["scheduled", "active", "arr
 export const bookingStatusEnum = pgEnum("booking_status", ["pending", "confirmed", "cancelled", "completed"]);
 export const queueStatusEnum = pgEnum("queue_status", ["idle", "in_queue", "loading", "departed"]);
 export const notifTypeEnum = pgEnum("notif_type", ["queue", "booking", "payment", "system", "approval"]);
+export const shiftStatusEnum = pgEnum("shift_status", ["active", "completed", "cancelled"]);
 
 export const usersTable = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -83,7 +84,22 @@ export const bookingsTable = pgTable("bookings", {
   seatNumbers: text("seat_numbers").notNull().default(""),
   totalPrice: integer("total_price").notNull(),
   status: bookingStatusEnum("status").notNull().default("confirmed"),
+  bookingCode: text("booking_code"),
+  confirmedByDriver: boolean("confirmed_by_driver").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const driverShiftsTable = pgTable("driver_shifts", {
+  id: serial("id").primaryKey(),
+  driverId: integer("driver_id").notNull().references(() => driversTable.id),
+  station: text("station").notNull(),
+  shiftPeriod: text("shift_period").notNull().default("morning"),
+  status: shiftStatusEnum("status").notNull().default("active"),
+  activeTripId: integer("active_trip_id").references(() => tripsTable.id),
+  queueStatus: text("queue_status").notNull().default("in_queue"),
+  queuePosition: integer("queue_position").notNull().default(1),
+  startedAt: timestamp("started_at").defaultNow().notNull(),
+  endedAt: timestamp("ended_at"),
 });
 
 export const queueTable = pgTable("queue", {
@@ -128,6 +144,7 @@ export type Station = typeof stationsTable.$inferSelect;
 export type Route = typeof routesTable.$inferSelect;
 export type Trip = typeof tripsTable.$inferSelect;
 export type Booking = typeof bookingsTable.$inferSelect;
+export type DriverShift = typeof driverShiftsTable.$inferSelect;
 export type Queue = typeof queueTable.$inferSelect;
 export type Notification = typeof notificationsTable.$inferSelect;
 export type Rating = typeof ratingsTable.$inferSelect;

@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { type ShiftPeriod, useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
-import { api, type ApiRoute, type ApiStation } from "@/lib/api";
+import { api, type ApiRoute, type ApiShift, type ApiStation } from "@/lib/api";
 
 const SHIFTS: { value: ShiftPeriod; label: string; labelAr: string; sub: string; icon: "sun" | "sunset" | "moon" }[] = [
   { value: "morning", label: "Morning", labelAr: "صباحي", sub: "06:00 AM – 02:00 PM", icon: "sun" },
@@ -25,7 +25,7 @@ const SHIFTS: { value: ShiftPeriod; label: string; labelAr: string; sub: string;
 export default function DriverShiftScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { driver, updateShift, joinQueue } = useDriver();
+  const { driver, updateShift, joinQueue, activeShiftId } = useDriver();
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom || 24;
@@ -36,6 +36,9 @@ export default function DriverShiftScreen() {
   const [stations, setStations] = useState<ApiStation[]>([]);
   const [routes, setRoutes] = useState<ApiRoute[]>([]);
   const [loadingStations, setLoadingStations] = useState(true);
+
+  const [existingShift, setExistingShift] = useState<ApiShift | null>(null);
+  const [checkingShift, setCheckingShift] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -50,10 +53,30 @@ export default function DriverShiftScreen() {
     }).catch(() => {}).finally(() => setLoadingStations(false));
   }, []);
 
-  function handleStartShift() {
+  useEffect(() => {
+    if (!driver?.dbId) { setCheckingShift(false); return; }
+    api.shifts.getActive(driver.dbId)
+      .then(({ shift }) => setExistingShift(shift))
+      .catch(() => setExistingShift(null))
+      .finally(() => setCheckingShift(false));
+  }, [driver?.dbId]);
+
+  async function handleStartShift() {
     updateShift(selectedShift);
-    joinQueue();
+    await joinQueue();
     router.replace("/driver/queue");
+  }
+
+  async function handleResumeShift() {
+    router.replace("/driver/queue");
+  }
+
+  if (checkingShift) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
   }
 
   return (
@@ -70,6 +93,33 @@ export default function DriverShiftScreen() {
       <Text style={[styles.subtitle, { color: colors.secondary }]}>
         Select your station and shift period to begin. / اختر المحطة والشيفت
       </Text>
+
+      {/* Resume Active Shift Banner */}
+      {existingShift && (
+        <View style={[styles.resumeCard, { backgroundColor: "#e8f4e8", borderColor: "#2e7d32" }]}>
+          <View style={styles.resumeRow}>
+            <View style={[styles.resumeIcon, { backgroundColor: "#2e7d32" }]}>
+              <Feather name="refresh-cw" size={18} color="#fff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.resumeTitle, { color: "#2e7d32" }]}>Active Shift Detected</Text>
+              <Text style={[styles.resumeSub, { color: "#388e3c" }]}>
+                You have an ongoing shift at {existingShift.station}. Resume where you left off.
+              </Text>
+              <Text style={[styles.resumeSub, { color: "#388e3c" }]}>
+                لديك شيفت نشط. استأنف من حيث توقفت.
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            onPress={handleResumeShift}
+            style={({ pressed }) => [styles.resumeBtn, { backgroundColor: "#2e7d32", opacity: pressed ? 0.8 : 1 }]}
+          >
+            <Feather name="play" size={16} color="#fff" />
+            <Text style={styles.resumeBtnText}>Resume Shift / استئناف الشيفت</Text>
+          </Pressable>
+        </View>
+      )}
 
       {/* Station Selection */}
       <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest }]}>
@@ -193,7 +243,7 @@ export default function DriverShiftScreen() {
       >
         <Feather name="play" size={20} color="#fff" />
         <View>
-          <Text style={styles.startBtnTitle}>Start Shift</Text>
+          <Text style={styles.startBtnTitle}>{existingShift ? "Start New Shift" : "Start Shift"}</Text>
           <Text style={styles.startBtnSub}>بدء الشيفت</Text>
         </View>
       </Pressable>
@@ -205,6 +255,26 @@ const styles = StyleSheet.create({
   backBtn: { marginBottom: 20 },
   title: { fontSize: 36, fontWeight: "800", lineHeight: 42, marginBottom: 8 },
   subtitle: { fontSize: 15, fontWeight: "500", marginBottom: 24, lineHeight: 20 },
+  resumeCard: {
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1.5,
+    gap: 14,
+  },
+  resumeRow: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
+  resumeIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  resumeTitle: { fontSize: 16, fontWeight: "800", marginBottom: 4 },
+  resumeSub: { fontSize: 13, fontWeight: "500", lineHeight: 18 },
+  resumeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: 14,
+    borderRadius: 14,
+  },
+  resumeBtnText: { color: "#fff", fontSize: 15, fontWeight: "700" },
   card: { borderRadius: 20, padding: 20, marginBottom: 16, gap: 16 },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 14 },
   cardHeaderIcon: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },

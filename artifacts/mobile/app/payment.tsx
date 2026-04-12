@@ -96,7 +96,7 @@ export default function PaymentScreen() {
         totalPrice: finalTotal,
       });
 
-      const bookingRef = `MUA-${Date.now().toString().slice(-6)}`;
+      const bookingRef = dbBooking.booking?.bookingCode ?? `MUA-${Date.now().toString().slice(-6)}`;
       const localBooking: Booking = {
         id: String(dbBooking.booking?.id ?? Date.now()),
         bookingRef,

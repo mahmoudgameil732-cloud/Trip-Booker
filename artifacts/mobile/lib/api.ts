@@ -110,6 +110,8 @@ export interface ApiBooking {
   seatNumbers: string;
   totalPrice: number;
   status: string;
+  bookingCode: string | null;
+  confirmedByDriver: boolean;
   createdAt: string;
   tripId: number;
   departureTime: string;
@@ -121,6 +123,19 @@ export interface ApiBooking {
   toCity: string;
   price: number;
   durationMinutes: number;
+}
+
+export interface ApiShift {
+  id: number;
+  driverId: number;
+  station: string;
+  shiftPeriod: string;
+  status: string;
+  activeTripId: number | null;
+  queueStatus: string;
+  queuePosition: number;
+  startedAt: string;
+  endedAt: string | null;
 }
 
 export interface ApiRating {
@@ -202,6 +217,35 @@ export const api = {
       request<{ booking: ApiBooking }>(`/bookings/${bookingId}/cancel`, {
         method: "PATCH",
         body: JSON.stringify({ riderId }),
+      }),
+    verifyCode: (code: string, tripId?: number) =>
+      request<{ booking: ApiBooking & { riderName: string; riderPhone: string } }>("/bookings/verify-code", {
+        method: "POST",
+        body: JSON.stringify({ code, tripId }),
+      }),
+  },
+
+  shifts: {
+    create: (data: { driverId: number; station: string; shiftPeriod: string }) =>
+      request<{ shift: ApiShift; restored: boolean }>("/shifts", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    getActive: (driverId: number) =>
+      request<{ shift: ApiShift; activeTrip: ApiTrip | null }>(`/shifts/driver/${driverId}/active`),
+    update: (shiftId: number, data: Partial<{
+      queueStatus: string;
+      queuePosition: number;
+      activeTripId: number | null;
+      status: string;
+    }>) =>
+      request<{ shift: ApiShift }>(`/shifts/${shiftId}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      }),
+    end: (shiftId: number) =>
+      request<{ shift: ApiShift }>(`/shifts/${shiftId}/end`, {
+        method: "POST",
       }),
   },
 

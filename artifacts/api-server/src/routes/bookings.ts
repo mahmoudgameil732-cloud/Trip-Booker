@@ -2,6 +2,13 @@ import { Router } from "express";
 import { db, bookingsTable, tripsTable, routesTable, notificationsTable, driversTable, usersTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 
+function genBookingCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
 const router = Router();
 
 router.post("/", async (req, res) => {
@@ -24,6 +31,7 @@ router.post("/", async (req, res) => {
       return res.status(400).json({ error: "Not enough seats available" });
     }
 
+    const bookingCode = genBookingCode();
     const [booking] = await db.insert(bookingsTable).values({
       riderId,
       tripId,
@@ -31,6 +39,8 @@ router.post("/", async (req, res) => {
       seatNumbers: Array.isArray(seatNumbers) ? seatNumbers.join(",") : (seatNumbers ?? ""),
       totalPrice,
       status: "confirmed",
+      bookingCode,
+      confirmedByDriver: false,
     }).returning();
 
     const [routeInfo] = await db
@@ -82,6 +92,8 @@ router.get("/my/:riderId", async (req, res) => {
         seatNumbers: bookingsTable.seatNumbers,
         totalPrice: bookingsTable.totalPrice,
         status: bookingsTable.status,
+        bookingCode: bookingsTable.bookingCode,
+        confirmedByDriver: bookingsTable.confirmedByDriver,
         createdAt: bookingsTable.createdAt,
         tripId: bookingsTable.tripId,
         departureTime: tripsTable.departureTime,
@@ -101,6 +113,44 @@ router.get("/my/:riderId", async (req, res) => {
       .orderBy(bookingsTable.createdAt);
 
     return res.json(bookings);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/verify-code", async (req, res) => {
+  try {
+    const { code, tripId } = req.body;
+    if (!code) return res.status(400).json({ error: "code is required" });
+
+    const query = db
+      .select({
+        id: bookingsTable.id,
+        bookingCode: bookingsTable.bookingCode,
+        confirmedByDriver: bookingsTable.confirmedByDriver,
+        seats: bookingsTable.seats,
+        seatNumbers: bookingsTable.seatNumbers,
+        totalPrice: bookingsTable.totalPrice,
+        status: bookingsTable.status,
+        riderName: usersTable.name,
+        riderPhone: usersTable.phone,
+      })
+      .from(bookingsTable)
+      .leftJoin(usersTable, eq(bookingsTable.riderId, usersTable.id))
+      .where(eq(bookingsTable.bookingCode, code.trim().toUpperCase()));
+
+    const [booking] = await query.limit(1);
+    if (!booking) return res.status(404).json({ error: "Invalid booking code" });
+    if (booking.status !== "confirmed") return res.status(400).json({ error: "Booking is not active" });
+
+    const [updated] = await db
+      .update(bookingsTable)
+      .set({ confirmedByDriver: true })
+      .where(eq(bookingsTable.id, booking.id))
+      .returning();
+
+    return res.json({ booking: { ...updated, riderName: booking.riderName, riderPhone: booking.riderPhone } });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Internal server error" });

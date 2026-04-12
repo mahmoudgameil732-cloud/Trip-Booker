@@ -1,0 +1,305 @@
+I want to implement a REAL shift request and trip scheduling system in my app Muasla | مواصلة.
+
+IMPORTANT:
+- Do NOT use mock/fake/demo data
+- Everything must be driven by real database data created by Admin
+- Driver and Rider must only see real shifts and real trips
+- Do NOT generate fake schedules in the UI
+- Fix the issue where the driver shift disappears after logout
+- Shift and trip data must persist in the database
+
+================================
+1) DRIVER SHIFT REQUEST FLOW
+================================
+
+I want the Driver to submit a Shift Request.
+
+Driver flow:
+- Driver chooses a route / mowasla
+- Driver submits a request for a shift
+- Driver does NOT get active trips immediately
+- Admin must approve the shift request first
+
+Only after Admin approval:
+- the shift becomes active for that driver
+- the driver can see the trip schedule generated from that shift
+
+================================
+2) ADMIN CREATES SHIFT TEMPLATES
+================================
+
+Admin must define the shift structure first.
+
+For each route, Admin creates shifts such as:
+- Morning / صباحي
+- Evening / مسائي
+
+Each shift should include:
+
+- shift name
+- route
+- start point
+- destination
+- trip duration
+- loading duration
+- number of trip systems inside the shift
+- default timing rules
+
+Example:
+For a route like:
+Nakla → Mansouria
+
+Admin defines:
+- Shift: Morning
+- It contains 4 trip systems / timing slots
+- Each timing slot is 30 minutes apart
+- Each trip has:
+  - departure time from start point
+  - arrival time to destination
+  - return departure
+  - return arrival
+
+Example:
+- Depart Nakla: 8:00
+- Arrive Mansouria: 8:45
+- Depart Mansouria: 9:00
+- Arrive Nakla: 9:45
+
+And continue like that.
+
+The Admin should be able to define:
+- trip duration
+- loading time
+- interval between systems
+- number of repeated round trips
+
+================================
+3) AUTO-GENERATED TRIP SCHEDULE
+================================
+
+Once Admin creates the shift template, the system should automatically generate the real trips.
+
+Requirement:
+- Each shift generates the day’s actual trip schedule automatically
+- Example:
+  - 5 outgoing trips
+  - 5 return trips
+  = total 10 trips in the day
+
+These trips must be stored in the database.
+
+Each trip record should include:
+- route
+- driver
+- shift
+- departure station
+- arrival station
+- departure time
+- arrival time
+- direction (outgoing / return)
+- status
+
+================================
+4) DRIVER VIEW
+================================
+
+When the Driver’s shift request is approved:
+- The driver should see the real trip times generated from the approved shift
+- The schedule must show:
+  - departure time
+  - arrival time
+  - direction
+  - route
+  - trip status
+
+This must come from the real database only.
+No fake generated UI data.
+
+Also:
+- fix the issue where the driver shift disappears after logout
+- driver shift must persist after login/logout because it is stored in the database
+
+================================
+5) RIDER SEARCH FLOW
+================================
+
+When Rider searches for a route, example:
+- Route name: Nakla → Mansouria
+- From: Nakla
+- To: Mansouria
+
+The Rider should see:
+- all available real trip times for that route during the day
+- these are the same trips generated from approved driver shifts
+- only upcoming valid trips
+- no expired trips
+- no fake trips
+
+So the Rider search results must come from:
+- Admin-created route
+- Admin-created shift template
+- Driver-approved shift
+- Auto-generated trip schedule
+
+================================
+6) DRIVER AND RIDER SEE SAME TRIP DATA
+================================
+
+The Rider and Driver should both depend on the same trip database records.
+
+Meaning:
+- Rider sees trip times in booking/search results
+- Driver sees trip times in shift schedule
+- But the UI layout can be different for each role
+
+Same data, different presentation.
+
+================================
+7) BOOKING CONFIRMATION CODE
+================================
+
+At the very last step of Rider booking confirmation:
+
+- generate a booking confirmation code
+- show the code to the Rider
+- Rider gives this code to the Driver
+- Driver enters the code in the Driver app
+- System verifies the code
+- Ticket becomes confirmed / checked in
+
+This code must be:
+- unique
+- tied to the booking
+- stored in the database
+- used for ticket confirmation
+
+Add:
+- booking_code field
+- booking confirmation status
+
+Example flow:
+1. Rider completes booking
+2. System generates code like 6 digits or alphanumeric
+3. Rider sees the code on the final confirmation/ticket screen
+4. Driver enters that code
+5. Booking becomes confirmed
+
+================================
+8) FIX DRIVER LOGOUT / SHIFT PERSISTENCE
+================================
+
+Current issue:
+- after logout, the driver shift disappears
+
+Fix:
+- store the approved shift and generated trips in the database
+- restore them when driver logs in again
+- do not keep shift data only in local state
+- driver should always see his approved active shift after login
+
+================================
+9) DATABASE REQUIREMENTS
+================================
+
+Please create or update the database so it supports this system.
+
+At minimum add/update these entities:
+
+- routes
+- shifts
+- shift_templates
+- driver_shift_requests
+- driver_shift_approvals
+- trips
+- bookings
+- booking_codes
+
+Suggested fields:
+
+driver_shift_requests:
+- id
+- driver_id
+- route_id
+- requested_shift_id
+- status (pending / approved / rejected)
+- created_at
+
+shift_templates:
+- id
+- route_id
+- shift_name
+- start_time
+- trip_duration_minutes
+- loading_duration_minutes
+- interval_minutes
+- round_trip_count
+- is_active
+
+trips:
+- id
+- route_id
+- shift_template_id
+- driver_id
+- departure_station_id
+- arrival_station_id
+- departure_time
+- arrival_time
+- direction
+- status
+- trip_date
+
+bookings:
+- id
+- rider_id
+- trip_id
+- from_station_id
+- to_station_id
+- booking_status
+- booking_code
+- is_confirmed_by_driver
+
+================================
+10) EXPECTED REAL-LIFE EXAMPLE
+================================
+
+I want this logic:
+
+Admin creates route:
+- Nakla → Mansouria
+
+Admin creates shift:
+- Morning
+- 4 systems
+- each system 30 minutes apart
+- 45 min trip duration
+- loading time included
+- total repeated trips = 5 outgoing + 5 return
+
+Driver requests this shift
+Admin approves it
+
+Then:
+- Driver sees all generated trips
+- Rider searching Nakla → Mansouria sees all available daily trips
+- Rider books one trip
+- Rider receives booking code
+- Driver confirms rider by entering the booking code
+
+This must be real and database-driven.
+
+================================
+11) OUTPUT
+================================
+
+Show me:
+- how the shift request flow works
+- how admin creates the shift template
+- how trips are auto-generated
+- how driver sees the schedule
+- how rider sees the same trip times in search
+- how booking confirmation code works
+- how shift persistence after logout was fixed
+- what database tables/fields were added or updated
+
+Do NOT just explain.
+Implement the real system with real database-backed logic.
