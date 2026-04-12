@@ -17,8 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
 import { useNotifications } from "@/context/NotificationContext";
-import { POPULAR_ROUTES } from "@/data/mockTrips";
-import { api, ApiStation } from "@/lib/api";
+import { api, ApiRoute, ApiStation } from "@/lib/api";
 
 const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 0;
 
@@ -36,11 +35,11 @@ export default function HomeScreen() {
   const [stations, setStations] = useState<ApiStation[]>([]);
   const [fromFocused, setFromFocused] = useState(false);
   const [toFocused, setToFocused] = useState(false);
+  const [popularRoutes, setPopularRoutes] = useState<ApiRoute[]>([]);
 
   useEffect(() => {
-    api.trips.getStations()
-      .then(setStations)
-      .catch(() => {});
+    api.trips.getStations().then(setStations).catch(() => {});
+    api.trips.getRoutes().then(setPopularRoutes).catch(() => {});
   }, []);
 
   const cities = [...new Set(stations.map(s => s.city))];
@@ -52,16 +51,6 @@ export default function HomeScreen() {
   const toSuggestions = to.length >= 1
     ? cities.filter(c => c.toLowerCase().includes(to.toLowerCase()) && c.toLowerCase() !== to.toLowerCase())
     : [];
-
-  const RECENT_SEARCHES = [
-    { from: "Cairo", to: "Alexandria", date: "Yesterday" },
-    { from: "Cairo", to: "Aswan", date: "2 days ago" },
-  ];
-
-  const FAVOURITES = [
-    { from: "Cairo", to: "Alexandria" },
-    { from: "Giza", to: "Luxor" },
-  ];
 
   const formatDate = (d: Date) => {
     const today = new Date();
@@ -389,96 +378,45 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Recent Searches */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Recent Searches</Text>
-            <Feather name="clock" size={16} color={colors.mutedForeground} />
-          </View>
-          <View style={[styles.recentCard, { backgroundColor: colors.card }]}>
-            {RECENT_SEARCHES.map((item, idx) => (
-              <React.Fragment key={`${item.from}-${item.to}`}>
-                {idx > 0 && <View style={[styles.sep, { backgroundColor: colors.border }]} />}
-                <Pressable
-                  onPress={() => { setFrom(item.from); setTo(item.to); }}
-                  style={({ pressed }) => [styles.recentRow, { opacity: pressed ? 0.7 : 1 }]}
-                >
-                  <View style={[styles.recentIcon, { backgroundColor: colors.surfaceContainerLow }]}>
-                    <Feather name="clock" size={14} color={colors.mutedForeground} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.recentRoute, { color: colors.foreground }]}>
-                      {item.from} → {item.to}
+        {/* Popular Routes — real data from API */}
+        {popularRoutes.length > 0 && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+              Popular Routes
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.routeScroll}>
+              {popularRoutes.map((route) => {
+                const totalMin = route.durationMinutes + (route.loadingMinutes ?? 0);
+                const hrs = Math.floor(totalMin / 60);
+                const mins = totalMin % 60;
+                const dur = hrs > 0 ? `${hrs}h${mins > 0 ? ` ${mins}m` : ""}` : `${mins}m`;
+                return (
+                  <Pressable
+                    key={route.id}
+                    onPress={() => handleQuickRoute(route.fromCity, route.toCity)}
+                    style={({ pressed }) => [
+                      styles.routeChip,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: colors.border,
+                        opacity: pressed ? 0.8 : 1,
+                      },
+                    ]}
+                  >
+                    <View style={styles.routeChipInner}>
+                      <Text style={[styles.routeCity, { color: colors.foreground }]}>{route.fromCity}</Text>
+                      <Feather name="arrow-right" size={12} color={colors.mutedForeground} />
+                      <Text style={[styles.routeCity, { color: colors.foreground }]}>{route.toCity}</Text>
+                    </View>
+                    <Text style={[styles.routeMeta, { color: colors.mutedForeground }]}>
+                      from EGP {route.price} · {dur}
                     </Text>
-                    <Text style={[styles.recentDate, { color: colors.mutedForeground }]}>{item.date}</Text>
-                  </View>
-                  <Feather name="arrow-up-left" size={16} color={colors.mutedForeground} />
-                </Pressable>
-              </React.Fragment>
-            ))}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           </View>
-        </View>
-
-        {/* Favourite Routes */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Favourite Routes</Text>
-            <Feather name="heart" size={16} color={colors.destructive} />
-          </View>
-          <View style={styles.favRow}>
-            {FAVOURITES.map((fav) => (
-              <Pressable
-                key={`${fav.from}-${fav.to}`}
-                onPress={() => { setFrom(fav.from); setTo(fav.to); }}
-                style={({ pressed }) => [
-                  styles.favCard,
-                  { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
-                ]}
-              >
-                <Feather name="heart" size={14} color={colors.destructive} />
-                <Text style={[styles.favFrom, { color: colors.foreground }]}>{fav.from}</Text>
-                <Feather name="arrow-right" size={12} color={colors.mutedForeground} />
-                <Text style={[styles.favTo, { color: colors.foreground }]}>{fav.to}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-
-        {/* Popular Routes */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-            Popular Routes
-          </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.routeScroll}>
-            {POPULAR_ROUTES.map((route) => (
-              <Pressable
-                key={`${route.from}-${route.to}`}
-                onPress={() => handleQuickRoute(route.from, route.to)}
-                style={({ pressed }) => [
-                  styles.routeChip,
-                  {
-                    backgroundColor: colors.card,
-                    borderColor: colors.border,
-                    opacity: pressed ? 0.8 : 1,
-                  },
-                ]}
-              >
-                <View style={styles.routeChipInner}>
-                  <Text style={[styles.routeCity, { color: colors.foreground }]}>
-                    {route.from}
-                  </Text>
-                  <Feather name="arrow-right" size={12} color={colors.mutedForeground} />
-                  <Text style={[styles.routeCity, { color: colors.foreground }]}>
-                    {route.to}
-                  </Text>
-                </View>
-                <Text style={[styles.routeMeta, { color: colors.mutedForeground }]}>
-                  from EGP {route.price} · {route.duration}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
+        )}
       </ScrollView>
     </View>
   );

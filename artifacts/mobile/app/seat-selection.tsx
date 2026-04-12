@@ -1,8 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -13,26 +14,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
-import { MOCK_TRIPS } from "@/data/mockTrips";
-
-const TAKEN_SEATS = ["A1", "A3", "B2", "C4", "D1", "E3", "A2", "C1", "D3"];
-const COLS = ["A", "B", "C", "D"];
-const ROWS = 5;
+import { api, type ApiTrip } from "@/lib/api";
 
 interface SeatData {
-  id: string;
+  num: number;
   taken: boolean;
-}
-
-function generateSeats(): SeatData[] {
-  const seats: SeatData[] = [];
-  for (let row = 1; row <= ROWS; row++) {
-    for (const col of COLS) {
-      const id = `${col}${row}`;
-      seats.push({ id, taken: TAKEN_SEATS.includes(id) });
-    }
-  }
-  return seats;
 }
 
 interface SeatButtonProps {
@@ -78,7 +64,7 @@ function SeatButton({
           },
         ]}
       >
-        {seat.id}
+        {seat.num}
       </Text>
     </Pressable>
   );
@@ -92,20 +78,36 @@ export default function SeatSelectionScreen() {
     passengers: string;
   }>();
 
-  const trip = MOCK_TRIPS.find((t) => t.id === tripId) ?? MOCK_TRIPS[0];
   const numPassengers = parseInt(passengers ?? "1", 10);
-
-  const seats = generateSeats();
-  const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [trip, setTrip] = useState<(ApiTrip & { takenSeatNums?: number[] }) | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedSeats, setSelectedSeats] = useState<number[]>([]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+
+  useEffect(() => {
+    if (!tripId) { setLoading(false); return; }
+    api.trips.getById(parseInt(tripId, 10))
+      .then((t) => setTrip(t as ApiTrip & { takenSeatNums?: number[] }))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [tripId]);
+
+  const totalSeats = trip?.totalSeats ?? 14;
+  const takenNums = new Set<number>(trip?.takenSeatNums ?? []);
+
+  const seats: SeatData[] = Array.from({ length: totalSeats }, (_, i) => ({
+    num: i + 1,
+    taken: takenNums.has(i + 1),
+  }));
+
   const canProceed = selectedSeats.length === numPassengers;
 
-  const toggleSeat = (id: string) => {
+  const toggleSeat = (num: number) => {
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelectedSeats((prev) => {
-      if (prev.includes(id)) return prev.filter((s) => s !== id);
-      if (prev.length < numPassengers) return [...prev, id];
+      if (prev.includes(num)) return prev.filter((s) => s !== num);
+      if (prev.length < numPassengers) return [...prev, num];
       return prev;
     });
   };
@@ -116,12 +118,27 @@ export default function SeatSelectionScreen() {
     router.push({
       pathname: "/payment",
       params: {
-        tripId: trip.id,
+        tripId,
         seats: selectedSeats.join(","),
         passengers: String(numPassengers),
       },
     });
   };
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={{ marginTop: 12, color: colors.mutedForeground, fontSize: 14 }}>Loading seat map…</Text>
+      </View>
+    );
+  }
+
+  const price = trip?.price ?? 0;
+  const seatRows: SeatData[][] = [];
+  for (let i = 0; i < seats.length; i += 2) {
+    seatRows.push(seats.slice(i, i + 2));
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -143,7 +160,7 @@ export default function SeatSelectionScreen() {
             Select Seats
           </Text>
           <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
-            {trip.from} → {trip.to} · {trip.departureTime}
+            {trip?.fromCity ?? "—"} → {trip?.toCity ?? "—"} · {trip?.departureTime ?? ""}
           </Text>
         </View>
         <View style={{ width: 38 }} />
@@ -161,7 +178,7 @@ export default function SeatSelectionScreen() {
             </Text>
             <Text style={[styles.progressSub, { color: colors.mutedForeground }]}>
               {canProceed
-                ? `Seats: ${selectedSeats.join(", ")}`
+                ? `Seats: ${selectedSeats.sort((a, b) => a - b).join(", ")}`
                 : `Select ${numPassengers - selectedSeats.length} more seat${numPassengers - selectedSeats.length !== 1 ? "s" : ""}`}
             </Text>
           </View>
@@ -206,33 +223,20 @@ export default function SeatSelectionScreen() {
           {/* Bus front */}
           <View style={[styles.busFront, { borderColor: colors.border }]}>
             <Feather name="navigation" size={20} color={colors.primary} />
-            <Text style={[styles.busFrontText, { color: colors.mutedForeground }]}>Front</Text>
+            <Text style={[styles.busFrontText, { color: colors.mutedForeground }]}>Front · Driver</Text>
           </View>
 
-          {/* Col labels */}
-          <View style={styles.colLabels}>
-            {COLS.map((c) => (
-              <Text key={c} style={[styles.colLabel, { color: colors.mutedForeground }]}>
-                {c}
-              </Text>
-            ))}
-          </View>
-
-          {/* Seat rows */}
-          {Array.from({ length: ROWS }, (_, rowIdx) => (
-            <View key={rowIdx} style={styles.seatRow}>
-              <Text style={[styles.rowNum, { color: colors.mutedForeground }]}>
-                {rowIdx + 1}
-              </Text>
-              {COLS.map((col, colIdx) => {
-                const seatId = `${col}${rowIdx + 1}`;
-                const seat = seats.find((s) => s.id === seatId)!;
-                return (
-                  <React.Fragment key={seatId}>
+          {/* Seat grid — 2 columns with aisle gap */}
+          <View style={styles.seatsWrapper}>
+            {seatRows.map((row, rowIdx) => (
+              <View key={rowIdx} style={styles.seatRow}>
+                <Text style={[styles.rowNum, { color: colors.mutedForeground }]}>{rowIdx + 1}</Text>
+                {row.map((seat, colIdx) => (
+                  <React.Fragment key={seat.num}>
                     <SeatButton
                       seat={seat}
-                      selected={selectedSeats.includes(seatId)}
-                      onPress={() => toggleSeat(seatId)}
+                      selected={selectedSeats.includes(seat.num)}
+                      onPress={() => toggleSeat(seat.num)}
                       primaryColor={colors.primary}
                       borderColor={colors.border}
                       availableBg={colors.surfaceContainerLow}
@@ -240,22 +244,26 @@ export default function SeatSelectionScreen() {
                       foreground={colors.foreground}
                       mutedForeground={colors.mutedForeground}
                     />
-                    {colIdx === 1 && <View style={{ width: 20 }} />}
+                    {colIdx === 0 && <View style={{ width: 24 }} />}
                   </React.Fragment>
-                );
-              })}
-            </View>
-          ))}
+                ))}
+              </View>
+            ))}
+          </View>
+
+          <View style={[styles.busBack, { borderColor: colors.border }]}>
+            <Text style={[styles.busFrontText, { color: colors.mutedForeground }]}>{totalSeats} Seats Total</Text>
+          </View>
         </View>
 
         {/* Price breakdown */}
         <View style={[styles.priceCard, { backgroundColor: colors.card }]}>
           <View style={styles.priceRow}>
             <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>
-              {numPassengers} × EGP {trip.price}
+              {numPassengers} × EGP {price}
             </Text>
             <Text style={[styles.priceValue, { color: colors.foreground }]}>
-              EGP {trip.price * numPassengers}
+              EGP {price * numPassengers}
             </Text>
           </View>
           <View style={styles.priceRow}>
@@ -268,7 +276,7 @@ export default function SeatSelectionScreen() {
           <View style={styles.priceRow}>
             <Text style={[styles.totalLabel, { color: colors.foreground }]}>Total</Text>
             <Text style={[styles.totalValue, { color: colors.primary }]}>
-              EGP {trip.price * numPassengers + 5}
+              EGP {price * numPassengers + 5}
             </Text>
           </View>
         </View>
@@ -379,7 +387,7 @@ const styles = StyleSheet.create({
   busCard: {
     borderRadius: 20,
     padding: 20,
-    gap: 8,
+    gap: 12,
     shadowColor: "#000",
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -393,7 +401,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderWidth: 1.5,
     borderRadius: 12,
-    marginBottom: 8,
+    borderStyle: "dashed",
+  },
+  busBack: {
+    alignItems: "center",
+    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderRadius: 12,
     borderStyle: "dashed",
   },
   busFrontText: {
@@ -402,22 +416,12 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 1,
   },
-  colLabels: {
-    flexDirection: "row",
-    gap: 8,
-    marginLeft: 28,
-  },
-  colLabel: {
-    width: 44,
-    textAlign: "center",
-    fontSize: 11,
-    fontWeight: "800",
-    textTransform: "uppercase",
-  },
+  seatsWrapper: { gap: 8 },
   seatRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    justifyContent: "center",
   },
   rowNum: {
     width: 20,
@@ -426,15 +430,15 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   seat: {
-    width: 44,
-    height: 40,
+    width: 52,
+    height: 44,
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
   },
   seatLabel: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: "700",
   },
   priceCard: {

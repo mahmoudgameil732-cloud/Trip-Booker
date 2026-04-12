@@ -94,8 +94,7 @@ router.get("/", async (req, res) => {
       const fromQ = (from ?? "").toLowerCase();
       const toQ = (to ?? "").toLowerCase();
       const forwardMatch = (!from || fc.includes(fromQ)) && (!to || tc.includes(toQ));
-      const reverseMatch = (!from || tc.includes(fromQ)) && (!to || fc.includes(toQ));
-      return forwardMatch || reverseMatch;
+      return forwardMatch;
     });
 
     const withBookings = await Promise.all(

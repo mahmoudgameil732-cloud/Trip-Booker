@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -15,9 +15,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+import { useAuth } from "@/context/AuthContext";
 import { useBookings, Booking } from "@/context/BookingContext";
 import { useNotifications } from "@/context/NotificationContext";
-import { MOCK_TRIPS } from "@/data/mockTrips";
+import { api, type ApiTrip } from "@/lib/api";
 
 const PAYMENT_METHODS = [
   { id: "card", label: "Credit / Debit Card", icon: "credit-card" as const, last4: "4242" },
@@ -35,13 +36,26 @@ export default function PaymentScreen() {
     passengers: string;
   }>();
 
+  const { user } = useAuth();
   const { addBooking } = useBookings();
   const { addNotification } = useNotifications();
 
-  const trip = MOCK_TRIPS.find((t) => t.id === tripId) ?? MOCK_TRIPS[0];
-  const selectedSeats = seats?.split(",") ?? ["A1"];
+  const [trip, setTrip] = useState<ApiTrip | null>(null);
+  const [tripLoading, setTripLoading] = useState(true);
+
+  useEffect(() => {
+    if (!tripId) { setTripLoading(false); return; }
+    api.trips.getById(parseInt(tripId, 10))
+      .then(setTrip)
+      .catch(() => {})
+      .finally(() => setTripLoading(false));
+  }, [tripId]);
+
+  const selectedSeats = seats?.split(",").filter(Boolean) ?? [];
+  const seatNumbers = selectedSeats.map(Number).filter(Boolean);
   const numPassengers = parseInt(passengers ?? "1", 10);
-  const total = trip.price * numPassengers;
+  const price = trip?.price ?? 0;
+  const total = price * numPassengers;
 
   const [selectedMethod, setSelectedMethod] = useState("card");
   const [promoCode, setPromoCode] = useState("");
@@ -53,6 +67,8 @@ export default function PaymentScreen() {
   const discount = promoApplied ? Math.round((total + 5) * 0.2) : 0;
   const finalTotal = total + 5 - discount;
 
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+
   const applyPromo = () => {
     if (promoCode.trim().toUpperCase() === VALID_PROMO) {
       setPromoApplied(true);
@@ -63,45 +79,82 @@ export default function PaymentScreen() {
     }
   };
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-
   const handlePay = async () => {
+    if (!trip || !tripId) return;
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     setLoading(true);
 
-    await new Promise((r) => setTimeout(r, 1500));
+    try {
+      const riderId = user?.id;
+      if (!riderId) throw new Error("Not logged in");
 
-    const bookingRef = `MUA-${Date.now().toString().slice(-6)}`;
-    const booking: Booking = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      bookingRef,
-      trip,
-      seats: selectedSeats,
-      passengers: numPassengers,
-      totalPrice: finalTotal,
-      paymentMethod: selectedMethod,
-      status: "upcoming",
-      bookedAt: new Date().toISOString(),
-      passengerName: "Ahmed K.",
-      passengerPhone: "+20100000000",
-    };
+      const dbBooking = await api.bookings.create({
+        riderId,
+        tripId: parseInt(tripId, 10),
+        seats: numPassengers,
+        seatNumbers,
+        totalPrice: finalTotal,
+      });
 
-    await addBooking(booking);
-    await addNotification({
-      title: "Booking Confirmed!",
-      message: `Your trip from ${trip.from} to ${trip.to} has been booked. Ref: ${bookingRef}`,
-      type: "booking",
-      read: false,
-    });
+      const bookingRef = `MUA-${Date.now().toString().slice(-6)}`;
+      const localBooking: Booking = {
+        id: String(dbBooking.booking?.id ?? Date.now()),
+        bookingRef,
+        trip: {
+          id: trip.id,
+          from: trip.fromCity,
+          to: trip.toCity,
+          departureTime: trip.departureTime,
+          operator: trip.routeName,
+          busType: "Microbus",
+          price: trip.price,
+          availableSeats: (trip.totalSeats ?? 14) - (trip.bookedSeats ?? 0),
+        },
+        seats: selectedSeats,
+        passengers: numPassengers,
+        totalPrice: finalTotal,
+        paymentMethod: selectedMethod,
+        status: "upcoming",
+        bookedAt: new Date().toISOString(),
+        passengerName: user?.name ?? "Rider",
+        passengerPhone: user?.phone ?? "",
+      };
 
-    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setLoading(false);
+      await addBooking(localBooking);
+      await addNotification({
+        title: "Booking Confirmed!",
+        message: `Your trip from ${trip.fromCity} to ${trip.toCity} has been booked. Ref: ${bookingRef}`,
+        type: "booking",
+        read: false,
+      });
 
-    router.replace({
-      pathname: "/booking-confirmation",
-      params: { bookingId: booking.id },
-    });
+      if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+      router.replace({
+        pathname: "/booking-confirmation",
+        params: { bookingId: localBooking.id },
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Payment failed";
+      await addNotification({
+        title: "Payment Failed",
+        message: msg,
+        type: "booking",
+        read: false,
+      });
+    } finally {
+      setLoading(false);
+    }
   };
+
+  if (tripLoading) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={{ marginTop: 12, color: colors.mutedForeground, fontSize: 14 }}>Loading trip info…</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -133,10 +186,10 @@ export default function PaymentScreen() {
           <View style={styles.summaryRow}>
             <View style={styles.summaryLeft}>
               <Text style={[styles.routeLabel, { color: colors.foreground }]}>
-                {trip.from} → {trip.to}
+                {trip?.fromCity ?? "—"} → {trip?.toCity ?? "—"}
               </Text>
               <Text style={[styles.tripMeta, { color: colors.mutedForeground }]}>
-                {trip.departureTime} · {trip.operator} · {trip.busType}
+                {trip?.departureTime ?? ""}{trip?.routeName ? ` · ${trip.routeName}` : ""}
               </Text>
             </View>
           </View>
@@ -148,7 +201,7 @@ export default function PaymentScreen() {
               Seats: {selectedSeats.join(", ")}
             </Text>
             <Text style={[styles.lineValue, { color: colors.foreground }]}>
-              EGP {trip.price} × {numPassengers}
+              EGP {price} × {numPassengers}
             </Text>
           </View>
 
@@ -300,11 +353,11 @@ export default function PaymentScreen() {
         </View>
         <Pressable
           onPress={handlePay}
-          disabled={loading}
+          disabled={loading || !trip}
           style={({ pressed }) => [
             styles.payBtn,
             { backgroundColor: colors.primary },
-            loading && { opacity: 0.7 },
+            (loading || !trip) && { opacity: 0.7 },
             pressed && { opacity: 0.85 },
           ]}
           testID="pay-btn"

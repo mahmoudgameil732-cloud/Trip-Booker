@@ -17,7 +17,7 @@ import { useColors } from "@/hooks/useColors";
 export default function DriverQueueScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { driver, queue, joinQueue, leaveQueue, markArrived } = useDriver();
+  const { driver, queue, joinQueue, leaveQueue, markArrived, endShift } = useDriver();
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 : insets.bottom + 84;
@@ -134,10 +134,10 @@ export default function DriverQueueScreen() {
               <Feather name="map-pin" size={24} color="#fff" />
             </Pressable>
             <Pressable
-              onPress={leaveQueue}
+              onPress={endShift}
               style={({ pressed }) => [styles.ghostBtn, { opacity: pressed ? 0.7 : 1 }]}
             >
-              <Text style={[styles.ghostBtnText, { color: colors.mutedForeground }]}>Leave Queue</Text>
+              <Text style={[styles.ghostBtnText, { color: colors.mutedForeground }]}>End Shift</Text>
             </Pressable>
           </>
         )}

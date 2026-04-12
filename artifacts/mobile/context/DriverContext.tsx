@@ -64,6 +64,7 @@ interface DriverContextType {
   startTrip: () => Promise<void>;
   arriveAtDestination: () => Promise<void>;
   endTrip: () => Promise<void>;
+  endShift: () => Promise<void>;
   updateShift: (shift: ShiftPeriod) => void;
 }
 
@@ -266,8 +267,23 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
       } catch {}
     }
     setActiveTrip(null);
-    setQueue(DEFAULT_QUEUE);
+    // Keep the shift ACTIVE after a trip ends — driver stays in queue for next trip.
+    // Only endShift() fully resets to idle.
+    setQueue((q) => ({
+      status: "in_queue",
+      position: 1,
+      totalDrivers: q.totalDrivers,
+      estimatedWaitMinutes: 0,
+    }));
   }, [activeTrip]);
+
+  const endShift = useCallback(async () => {
+    if (driver?.dbId) {
+      api.queue.leave(driver.dbId).catch(() => {});
+    }
+    setActiveTrip(null);
+    setQueue(DEFAULT_QUEUE);
+  }, [driver]);
 
   const updateShift = useCallback((shift: ShiftPeriod) => {
     setDriver((d) => {
@@ -296,6 +312,7 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
         startTrip,
         arriveAtDestination,
         endTrip,
+        endShift,
         updateShift,
       }}
     >
