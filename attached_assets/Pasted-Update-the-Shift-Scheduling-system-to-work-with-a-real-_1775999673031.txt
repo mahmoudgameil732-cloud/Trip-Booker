@@ -1,0 +1,161 @@
+Update the Shift Scheduling system to work with a real Driver Request + Admin Approval flow.
+
+================================
+1) DRIVER SHIFT REQUEST (NEW)
+================================
+
+Add a new flow:
+
+Driver must NOT get trips directly.
+
+Instead:
+- Driver submits a Shift Request
+- Driver selects:
+  - Route
+  - Shift (Morning / Evening)
+
+Status:
+- pending
+
+================================
+2) ADMIN APPROVAL REQUIRED
+================================
+
+In Admin Panel:
+
+Add section:
+- Driver Shift Requests
+
+Admin can:
+- view all pending requests
+- approve or reject request
+
+Only when Admin APPROVES:
+- shift becomes active
+- trips are generated
+- trips are assigned to that driver
+
+================================
+3) ASSIGN SHIFT TO ONE DRIVER ONLY
+================================
+
+Each shift must belong to ONE driver only.
+
+When Admin approves:
+- generate trips for that shift
+- assign all trips to driver_id
+
+Each trip must include:
+- driver_id
+- route_id
+- shift_id
+- departure_time
+- arrival_time
+
+================================
+4) DRIVER EXPERIENCE
+================================
+
+Before approval:
+- Driver sees: "Waiting for Admin approval"
+
+After approval:
+- Driver sees:
+  - full trip schedule
+  - his trips only
+  - booked seats
+  - available seats
+
+When clicking a trip:
+- show:
+  - passengers list
+  - booking status
+  - seats
+
+================================
+5) RIDER EXPERIENCE
+================================
+
+Rider search:
+- sees ONLY real trips
+- trips are generated from approved driver shifts
+- no fake trips
+
+Rider books:
+- seat
+- gets booking code
+
+================================
+6) BOOKING CONFIRMATION CODE
+================================
+
+After booking:
+- generate unique booking code
+- show it to Rider
+
+Driver:
+- enters code
+- system verifies
+- booking becomes confirmed
+
+================================
+7) SHIFT PERSISTENCE FIX
+================================
+
+Fix bug:
+- shift disappears after logout
+
+Solution:
+- store shift in database with status = active
+- on login:
+  - fetch driver active shift
+  - restore trips
+
+================================
+8) RULES
+================================
+
+- Driver cannot have more than one active shift
+- No mock data
+- Everything from real database
+- Trips only generated AFTER approval
+
+================================
+9) DATABASE TABLES
+================================
+
+Add/update:
+
+driver_shift_requests:
+- id
+- driver_id
+- route_id
+- shift_id
+- status (pending / approved / rejected)
+
+trips:
+- driver_id
+- shift_id
+- route_id
+- departure_time
+- arrival_time
+
+bookings:
+- trip_id
+- rider_id
+- booking_code
+- status
+
+================================
+10) OUTPUT
+================================
+
+Show:
+- shift request flow
+- admin approval UI
+- trip generation after approval
+- driver dashboard with real trips
+- rider search using same trips
+
+Do NOT explain only.
+Implement real working logic.

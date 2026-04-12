@@ -19,6 +19,7 @@ export const bookingStatusEnum = pgEnum("booking_status", ["pending", "confirmed
 export const queueStatusEnum = pgEnum("queue_status", ["idle", "in_queue", "loading", "departed"]);
 export const notifTypeEnum = pgEnum("notif_type", ["queue", "booking", "payment", "system", "approval"]);
 export const shiftStatusEnum = pgEnum("shift_status", ["active", "completed", "cancelled"]);
+export const shiftRequestStatusEnum = pgEnum("shift_request_status", ["pending", "approved", "rejected"]);
 
 export const usersTable = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -62,10 +63,25 @@ export const routesTable = pgTable("routes", {
   active: boolean("active").notNull().default(true),
 });
 
+export const driverShiftRequestsTable = pgTable("driver_shift_requests", {
+  id: serial("id").primaryKey(),
+  driverId: integer("driver_id").notNull().references(() => driversTable.id),
+  routeId: integer("route_id").notNull().references(() => routesTable.id),
+  shiftPeriod: shiftEnum("shift_period").notNull().default("morning"),
+  status: shiftRequestStatusEnum("status").notNull().default("pending"),
+  firstDeparture: text("first_departure").notNull().default("07:00"),
+  tripsPerDay: integer("trips_per_day").notNull().default(5),
+  totalSeats: integer("total_seats").notNull().default(14),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  approvedAt: timestamp("approved_at"),
+});
+
 export const tripsTable = pgTable("trips", {
   id: serial("id").primaryKey(),
   routeId: integer("route_id").notNull().references(() => routesTable.id),
   driverId: integer("driver_id").references(() => driversTable.id),
+  shiftRequestId: integer("shift_request_id").references(() => driverShiftRequestsTable.id),
   departureTime: text("departure_time").notNull(),
   arrivalTime: text("arrival_time"),
   shiftPeriod: text("shift_period"),
@@ -145,6 +161,7 @@ export type Route = typeof routesTable.$inferSelect;
 export type Trip = typeof tripsTable.$inferSelect;
 export type Booking = typeof bookingsTable.$inferSelect;
 export type DriverShift = typeof driverShiftsTable.$inferSelect;
+export type DriverShiftRequest = typeof driverShiftRequestsTable.$inferSelect;
 export type Queue = typeof queueTable.$inferSelect;
 export type Notification = typeof notificationsTable.$inferSelect;
 export type Rating = typeof ratingsTable.$inferSelect;

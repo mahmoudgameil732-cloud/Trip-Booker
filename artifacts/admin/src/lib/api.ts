@@ -64,4 +64,11 @@ export const api = {
   getRiders: () => request("/admin/riders"),
   getBookings: () => request("/admin/bookings"),
   getQueue: () => request("/admin/queue"),
+
+  // Shift Requests
+  getShiftRequests: () => request("/admin/shift-requests"),
+  approveShiftRequest: (id: number) =>
+    request(`/admin/shift-requests/${id}/approve`, { method: "PATCH" }),
+  rejectShiftRequest: (id: number, notes?: string) =>
+    request(`/admin/shift-requests/${id}/reject`, { method: "PATCH", body: JSON.stringify({ notes }) }),
 };

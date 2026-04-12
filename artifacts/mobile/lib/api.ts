@@ -138,6 +138,26 @@ export interface ApiShift {
   endedAt: string | null;
 }
 
+export interface ApiShiftRequest {
+  id: number;
+  driverId: number;
+  routeId: number;
+  shiftPeriod: string;
+  status: "pending" | "approved" | "rejected";
+  firstDeparture: string;
+  tripsPerDay: number;
+  totalSeats: number;
+  notes: string | null;
+  createdAt: string;
+  approvedAt: string | null;
+  routeName: string | null;
+  fromCity: string | null;
+  toCity: string | null;
+  durationMinutes: number | null;
+  loadingMinutes: number | null;
+  price: number | null;
+}
+
 export interface ApiRating {
   id: number;
   score: number;
@@ -270,6 +290,24 @@ export const api = {
       request<{ success: boolean }>(`/notifications/${id}/read`, { method: "PATCH" }),
     markAllRead: (userId: number) =>
       request<{ success: boolean }>(`/notifications/read-all/${userId}`, { method: "PATCH" }),
+  },
+
+  shiftRequests: {
+    submit: (data: {
+      driverId: number;
+      routeId: number;
+      shiftPeriod: string;
+      firstDeparture: string;
+      tripsPerDay: number;
+      totalSeats: number;
+      notes?: string;
+    }) =>
+      request<{ request: ApiShiftRequest }>("/shift-requests", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    getForDriver: (driverId: number) =>
+      request<ApiShiftRequest[]>(`/shift-requests/driver/${driverId}`),
   },
 
   ratings: {

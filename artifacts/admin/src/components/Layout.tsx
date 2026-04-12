@@ -26,6 +26,7 @@ const navGroups = [
       { icon: "location_on", label: "Station Management", path: "/stations" },
       { icon: "map", label: "Area Management", path: "/areas" },
       { icon: "schedule", label: "Shift Management", path: "/shifts" },
+      { icon: "assignment", label: "Shift Requests", path: "/shift-requests" },
       { icon: "queue", label: "Queue Monitoring", path: "/queue" },
       { icon: "trip_origin", label: "Trip Management", path: "/trips" },
       { icon: "my_location", label: "Live Monitoring", path: "/live" },

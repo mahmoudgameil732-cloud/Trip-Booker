@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, usersTable, driversTable, bookingsTable, tripsTable, routesTable, stationsTable, queueTable, notificationsTable } from "@workspace/db";
+import { db, usersTable, driversTable, bookingsTable, tripsTable, routesTable, stationsTable, queueTable, notificationsTable, driverShiftRequestsTable } from "@workspace/db";
 import { eq, count, and, desc, or, ilike } from "drizzle-orm";
 
 const router = Router();
@@ -452,6 +452,167 @@ router.get("/bookings", async (_req, res) => {
       .leftJoin(routesTable, eq(tripsTable.routeId, routesTable.id))
       .orderBy(desc(bookingsTable.createdAt));
     return res.json(bookings);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ─── SHIFT REQUESTS ────────────────────────────────────────────────────────
+
+router.get("/shift-requests", async (_req, res) => {
+  try {
+    const requests = await db
+      .select({
+        id: driverShiftRequestsTable.id,
+        status: driverShiftRequestsTable.status,
+        shiftPeriod: driverShiftRequestsTable.shiftPeriod,
+        firstDeparture: driverShiftRequestsTable.firstDeparture,
+        tripsPerDay: driverShiftRequestsTable.tripsPerDay,
+        totalSeats: driverShiftRequestsTable.totalSeats,
+        notes: driverShiftRequestsTable.notes,
+        createdAt: driverShiftRequestsTable.createdAt,
+        approvedAt: driverShiftRequestsTable.approvedAt,
+        driverId: driverShiftRequestsTable.driverId,
+        routeId: driverShiftRequestsTable.routeId,
+        driverName: usersTable.name,
+        driverPhone: usersTable.phone,
+        vehicleType: driversTable.vehicleType,
+        vehicleNumber: driversTable.vehicleNumber,
+        routeName: routesTable.name,
+        fromCity: routesTable.fromCity,
+        toCity: routesTable.toCity,
+        durationMinutes: routesTable.durationMinutes,
+        loadingMinutes: routesTable.loadingMinutes,
+        price: routesTable.price,
+      })
+      .from(driverShiftRequestsTable)
+      .leftJoin(driversTable, eq(driverShiftRequestsTable.driverId, driversTable.id))
+      .leftJoin(usersTable, eq(driversTable.userId, usersTable.id))
+      .leftJoin(routesTable, eq(driverShiftRequestsTable.routeId, routesTable.id))
+      .orderBy(desc(driverShiftRequestsTable.createdAt));
+    return res.json(requests);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/shift-requests/:id/approve", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+
+    const [sr] = await db
+      .select()
+      .from(driverShiftRequestsTable)
+      .where(eq(driverShiftRequestsTable.id, id))
+      .limit(1);
+    if (!sr) return res.status(404).json({ error: "Shift request not found" });
+    if (sr.status !== "pending") return res.status(400).json({ error: "Request is not pending" });
+
+    const [route] = await db.select().from(routesTable).where(eq(routesTable.id, sr.routeId)).limit(1);
+    if (!route) return res.status(404).json({ error: "Route not found" });
+
+    const [driver] = await db
+      .select({ userId: driversTable.userId })
+      .from(driversTable)
+      .where(eq(driversTable.id, sr.driverId))
+      .limit(1);
+
+    const tripsToCreate = sr.tripsPerDay;
+    const [startH, startM] = sr.firstDeparture.split(":").map(Number);
+    const tripMinutes = route.durationMinutes + route.loadingMinutes;
+    const createdTrips = [];
+
+    for (let t = 0; t < tripsToCreate; t++) {
+      const totalMin = startH * 60 + startM + t * tripMinutes;
+      const depH = Math.floor(totalMin / 60) % 24;
+      const depM = totalMin % 60;
+      const depTime = `${String(depH).padStart(2, "0")}:${String(depM).padStart(2, "0")}`;
+      const arrTotalMin = totalMin + route.durationMinutes + route.loadingMinutes;
+      const arrH = Math.floor(arrTotalMin / 60) % 24;
+      const arrM = arrTotalMin % 60;
+      const arrTime = `${String(arrH).padStart(2, "0")}:${String(arrM).padStart(2, "0")}`;
+      const direction = t % 2 === 0 ? "forward" : "return";
+
+      const [trip] = await db.insert(tripsTable).values({
+        routeId: sr.routeId,
+        driverId: sr.driverId,
+        shiftRequestId: sr.id,
+        departureTime: depTime,
+        arrivalTime: arrTime,
+        shiftPeriod: sr.shiftPeriod,
+        vehicleLabel: `Driver Vehicle`,
+        direction,
+        status: "scheduled",
+        totalSeats: sr.totalSeats,
+      }).returning();
+      createdTrips.push(trip);
+    }
+
+    const [updated] = await db
+      .update(driverShiftRequestsTable)
+      .set({ status: "approved", approvedAt: new Date() })
+      .where(eq(driverShiftRequestsTable.id, id))
+      .returning();
+
+    if (driver) {
+      await db.insert(notificationsTable).values({
+        userId: driver.userId,
+        title: "Shift Request Approved!",
+        titleAr: "تم قبول طلب الشيفت!",
+        body: `Your shift request for ${route.name} has been approved. ${createdTrips.length} trips have been assigned to you.`,
+        type: "approval",
+        read: false,
+      });
+    }
+
+    return res.json({ request: updated, tripsCreated: createdTrips.length });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.patch("/shift-requests/:id/reject", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+
+    const { notes } = req.body;
+
+    const [sr] = await db
+      .select()
+      .from(driverShiftRequestsTable)
+      .where(eq(driverShiftRequestsTable.id, id))
+      .limit(1);
+    if (!sr) return res.status(404).json({ error: "Shift request not found" });
+
+    const [driver] = await db
+      .select({ userId: driversTable.userId })
+      .from(driversTable)
+      .where(eq(driversTable.id, sr.driverId))
+      .limit(1);
+
+    const [updated] = await db
+      .update(driverShiftRequestsTable)
+      .set({ status: "rejected", notes: notes ?? sr.notes })
+      .where(eq(driverShiftRequestsTable.id, id))
+      .returning();
+
+    if (driver) {
+      await db.insert(notificationsTable).values({
+        userId: driver.userId,
+        title: "Shift Request Rejected",
+        titleAr: "تم رفض طلب الشيفت",
+        body: `Your shift request has been rejected. ${notes ? `Reason: ${notes}` : "Please contact your admin for details."}`,
+        type: "approval",
+        read: false,
+      });
+    }
+
+    return res.json({ request: updated });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Internal server error" });
