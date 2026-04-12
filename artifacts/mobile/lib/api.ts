@@ -2,22 +2,35 @@ const API_PORT = 8080;
 
 function getBaseUrl() {
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
-  if (!domain) return `http://localhost:${API_PORT}/api`;
-  if (domain.includes("localhost") || domain.includes("127.0.0.1")) {
+  if (!domain || domain.includes("localhost") || domain.includes("127.0.0.1")) {
     return `http://localhost:${API_PORT}/api`;
   }
-  return `https://${domain}:${API_PORT}/api`;
+  // Use standard HTTPS (no port) so Android/iOS go through the main Replit dev URL.
+  // The Replit proxy on external port 80 forwards /api requests to the API server.
+  return `https://${domain}/api`;
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${getBaseUrl()}${path}`;
-  const res = await fetch(url, {
-    headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
-    ...options,
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? `Request failed: ${res.status}`);
-  return data as T;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(url, {
+      headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
+      signal: controller.signal,
+      ...options,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error ?? `Request failed: ${res.status}`);
+    return data as T;
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error("Connection timed out. Please check your internet and try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export interface ApiUser {
