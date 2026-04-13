@@ -77,6 +77,11 @@ export interface ApiBookingRider {
   seatNumbers: string;
   riderId: number;
   totalPrice: number;
+  status: string;
+  confirmedByDriver: boolean;
+  paymentMethod: string | null;
+  paymentStatus: string | null;
+  bookingCode: string | null;
   riderName: string | null;
   riderPhone: string | null;
 }
@@ -237,6 +242,27 @@ export const api = {
         method: "PATCH",
         body: JSON.stringify({ status }),
       }),
+    getReport: (tripId: number) => request<{
+      trip: {
+        id: number; departureTime: string; arrivalTime: string | null;
+        status: string; totalSeats: number; routeName: string;
+        fromCity: string; toCity: string; price: number; durationMinutes: number;
+        vehicleLabel: string | null; shiftPeriod: string | null;
+      };
+      stats: {
+        totalSeats: number; bookedSeats: number; availableSeats: number;
+        totalRiders: number; boardedCount: number; notCheckedIn: number;
+        noShowCount: number; cancelledCount: number; totalEarnings: number;
+        paymentBreakdown: Record<string, { count: number; total: number }>;
+      };
+      bookings: ApiBookingRider[];
+      cancelledBookings: ApiBookingRider[];
+    }>(`/trips/${tripId}/report`),
+    updateBookingStatus: (tripId: number, bookingId: number, status: string) =>
+      request<{ booking: ApiBookingRider }>(`/trips/${tripId}/bookings/${bookingId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
   },
 
   bookings: {
@@ -246,6 +272,8 @@ export const api = {
       seats: number;
       seatNumbers: number[];
       totalPrice: number;
+      paymentMethod?: string;
+      paymentStatus?: string;
     }) =>
       request<{ booking: ApiBooking }>("/bookings", {
         method: "POST",

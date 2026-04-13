@@ -88,12 +88,22 @@ export default function PaymentScreen() {
       const riderId = user?.id;
       if (!riderId) throw new Error("Not logged in");
 
+      const methodMap: Record<string, string> = {
+        "card": "visa",
+        "cash": "cash",
+        "vodafone": "vodafone_cash",
+        "instapay": "instapay",
+      };
+      const dbPaymentMethod = methodMap[selectedMethod] ?? selectedMethod;
+
       const dbBooking = await api.bookings.create({
         riderId,
         tripId: parseInt(tripId, 10),
         seats: numPassengers,
         seatNumbers,
         totalPrice: finalTotal,
+        paymentMethod: dbPaymentMethod,
+        paymentStatus: "paid",
       });
 
       const bookingRef = dbBooking.booking?.bookingCode ?? `MUA-${Date.now().toString().slice(-6)}`;

@@ -13,7 +13,7 @@ const router = Router();
 
 router.post("/", async (req, res) => {
   try {
-    const { riderId, tripId, seats, seatNumbers, totalPrice } = req.body;
+    const { riderId, tripId, seats, seatNumbers, totalPrice, paymentMethod, paymentStatus } = req.body;
     if (!riderId || !tripId || !seats || !totalPrice) {
       return res.status(400).json({ error: "riderId, tripId, seats, and totalPrice are required" });
     }
@@ -41,6 +41,8 @@ router.post("/", async (req, res) => {
       status: "confirmed",
       bookingCode,
       confirmedByDriver: false,
+      paymentMethod: paymentMethod ?? "cash",
+      paymentStatus: paymentStatus ?? "pending",
     }).returning();
 
     const [routeInfo] = await db

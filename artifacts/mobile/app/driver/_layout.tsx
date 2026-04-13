@@ -10,6 +10,7 @@ export default function DriverRootLayout() {
       <Stack.Screen name="departure" />
       <Stack.Screen name="trip-active" />
       <Stack.Screen name="end-trip" />
+      <Stack.Screen name="trip-report" />
     </Stack>
   );
 }

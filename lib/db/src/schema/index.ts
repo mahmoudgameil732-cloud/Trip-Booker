@@ -15,7 +15,7 @@ export const userRoleEnum = pgEnum("user_role", ["rider", "driver"]);
 export const vehicleTypeEnum = pgEnum("vehicle_type", ["microbus", "car"]);
 export const shiftEnum = pgEnum("shift_period", ["morning", "afternoon", "night"]);
 export const tripStatusEnum = pgEnum("trip_status", ["scheduled", "active", "arrived", "completed", "cancelled"]);
-export const bookingStatusEnum = pgEnum("booking_status", ["pending", "confirmed", "cancelled", "completed"]);
+export const bookingStatusEnum = pgEnum("booking_status", ["pending", "confirmed", "cancelled", "completed", "boarded", "no_show"]);
 export const queueStatusEnum = pgEnum("queue_status", ["idle", "in_queue", "loading", "departed"]);
 export const notifTypeEnum = pgEnum("notif_type", ["queue", "booking", "payment", "system", "approval"]);
 export const shiftStatusEnum = pgEnum("shift_status", ["active", "completed", "cancelled"]);
@@ -122,6 +122,8 @@ export const bookingsTable = pgTable("bookings", {
   status: bookingStatusEnum("status").notNull().default("confirmed"),
   bookingCode: text("booking_code"),
   confirmedByDriver: boolean("confirmed_by_driver").notNull().default(false),
+  paymentMethod: text("payment_method").default("cash"),
+  paymentStatus: text("payment_status").default("pending"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

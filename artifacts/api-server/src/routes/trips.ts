@@ -138,14 +138,18 @@ router.get("/driver/:driverId", async (req, res) => {
             seatNumbers: bookingsTable.seatNumbers,
             totalPrice: bookingsTable.totalPrice,
             status: bookingsTable.status,
+            confirmedByDriver: bookingsTable.confirmedByDriver,
+            paymentMethod: bookingsTable.paymentMethod,
+            paymentStatus: bookingsTable.paymentStatus,
+            bookingCode: bookingsTable.bookingCode,
             riderId: bookingsTable.riderId,
             riderName: usersTable.name,
             riderPhone: usersTable.phone,
           })
           .from(bookingsTable)
           .leftJoin(usersTable, eq(bookingsTable.riderId, usersTable.id))
-          .where(and(eq(bookingsTable.tripId, trip.id), eq(bookingsTable.status, "confirmed")));
-        const bookedSeats = bookings.reduce((sum, b) => sum + b.seats, 0);
+          .where(and(eq(bookingsTable.tripId, trip.id), ne(bookingsTable.status, "cancelled")));
+        const bookedSeats = bookings.filter(b => b.status === "confirmed" || b.status === "boarded").reduce((sum, b) => sum + b.seats, 0);
         return { ...trip, bookedSeats, availableSeats: (trip.totalSeats ?? 14) - bookedSeats, bookings };
       })
     );
@@ -201,15 +205,20 @@ router.get("/:id", async (req, res) => {
         seatNumbers: bookingsTable.seatNumbers,
         riderId: bookingsTable.riderId,
         totalPrice: bookingsTable.totalPrice,
+        status: bookingsTable.status,
+        confirmedByDriver: bookingsTable.confirmedByDriver,
+        paymentMethod: bookingsTable.paymentMethod,
+        paymentStatus: bookingsTable.paymentStatus,
+        bookingCode: bookingsTable.bookingCode,
         riderName: usersTable.name,
         riderPhone: usersTable.phone,
       })
       .from(bookingsTable)
       .leftJoin(usersTable, eq(bookingsTable.riderId, usersTable.id))
-      .where(and(eq(bookingsTable.tripId, tripId), eq(bookingsTable.status, "confirmed")));
+      .where(and(eq(bookingsTable.tripId, tripId), ne(bookingsTable.status, "cancelled")));
 
-    const bookedSeats = bookings.reduce((sum, b) => sum + b.seats, 0);
-    const takenSeatNums = bookings.flatMap((b) =>
+    const bookedSeats = bookings.filter(b => b.status === "confirmed" || b.status === "boarded").reduce((sum, b) => sum + b.seats, 0);
+    const takenSeatNums = bookings.filter(b => b.status !== "cancelled").flatMap((b) =>
       b.seatNumbers ? b.seatNumbers.split(",").map(Number).filter(Boolean) : []
     );
 
@@ -273,6 +282,122 @@ router.patch("/:id/status", async (req, res) => {
     }
 
     return res.json({ trip });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// GET /trips/:id/report — full trip report for driver (all bookings + payment info + stats)
+router.get("/:id/report", async (req, res) => {
+  try {
+    const tripId = parseInt(req.params.id);
+    if (isNaN(tripId)) return res.status(400).json({ error: "Invalid trip id" });
+
+    const [trip] = await db
+      .select({
+        id: tripsTable.id,
+        departureTime: tripsTable.departureTime,
+        arrivalTime: tripsTable.arrivalTime,
+        status: tripsTable.status,
+        totalSeats: tripsTable.totalSeats,
+        routeName: routesTable.name,
+        fromCity: routesTable.fromCity,
+        toCity: routesTable.toCity,
+        price: routesTable.price,
+        durationMinutes: routesTable.durationMinutes,
+        vehicleLabel: tripsTable.vehicleLabel,
+        shiftPeriod: tripsTable.shiftPeriod,
+      })
+      .from(tripsTable)
+      .leftJoin(routesTable, eq(tripsTable.routeId, routesTable.id))
+      .where(eq(tripsTable.id, tripId))
+      .limit(1);
+
+    if (!trip) return res.status(404).json({ error: "Trip not found" });
+
+    const bookings = await db
+      .select({
+        id: bookingsTable.id,
+        seats: bookingsTable.seats,
+        seatNumbers: bookingsTable.seatNumbers,
+        totalPrice: bookingsTable.totalPrice,
+        status: bookingsTable.status,
+        confirmedByDriver: bookingsTable.confirmedByDriver,
+        paymentMethod: bookingsTable.paymentMethod,
+        paymentStatus: bookingsTable.paymentStatus,
+        bookingCode: bookingsTable.bookingCode,
+        createdAt: bookingsTable.createdAt,
+        riderId: bookingsTable.riderId,
+        riderName: usersTable.name,
+        riderPhone: usersTable.phone,
+      })
+      .from(bookingsTable)
+      .leftJoin(usersTable, eq(bookingsTable.riderId, usersTable.id))
+      .where(eq(bookingsTable.tripId, tripId))
+      .orderBy(bookingsTable.createdAt);
+
+    const activeBookings = bookings.filter(b => b.status !== "cancelled");
+    const cancelledBookings = bookings.filter(b => b.status === "cancelled");
+    const bookedSeats = activeBookings.reduce((sum, b) => sum + b.seats, 0);
+    const totalEarnings = activeBookings.reduce((sum, b) => sum + b.totalPrice, 0);
+
+    const paymentBreakdown = activeBookings.reduce<Record<string, { count: number; total: number }>>((acc, b) => {
+      const method = b.paymentMethod ?? "cash";
+      if (!acc[method]) acc[method] = { count: 0, total: 0 };
+      acc[method].count += 1;
+      acc[method].total += b.totalPrice;
+      return acc;
+    }, {});
+
+    const boardedCount = activeBookings.filter(b => b.status === "boarded" || b.confirmedByDriver).length;
+    const notCheckedIn = activeBookings.filter(b => b.status === "confirmed" && !b.confirmedByDriver).length;
+    const noShowCount = activeBookings.filter(b => b.status === "no_show").length;
+
+    return res.json({
+      trip,
+      stats: {
+        totalSeats: trip.totalSeats,
+        bookedSeats,
+        availableSeats: (trip.totalSeats ?? 14) - bookedSeats,
+        totalRiders: activeBookings.length,
+        boardedCount,
+        notCheckedIn,
+        noShowCount,
+        cancelledCount: cancelledBookings.length,
+        totalEarnings,
+        paymentBreakdown,
+      },
+      bookings: activeBookings,
+      cancelledBookings,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// PATCH /trips/:id/bookings/:bookingId/status — driver updates booking status (boarded, no_show, etc.)
+router.patch("/:id/bookings/:bookingId/status", async (req, res) => {
+  try {
+    const bookingId = parseInt(req.params.bookingId);
+    if (isNaN(bookingId)) return res.status(400).json({ error: "Invalid booking id" });
+
+    const { status } = req.body;
+    const allowed = ["confirmed", "boarded", "no_show", "completed"] as const;
+    if (!allowed.includes(status)) {
+      return res.status(400).json({ error: `status must be one of: ${allowed.join(", ")}` });
+    }
+
+    const confirmedByDriver = status === "boarded" || status === "confirmed";
+    const [booking] = await db
+      .update(bookingsTable)
+      .set({ status, confirmedByDriver })
+      .where(eq(bookingsTable.id, bookingId))
+      .returning();
+
+    if (!booking) return res.status(404).json({ error: "Booking not found" });
+    return res.json({ booking });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Internal server error" });

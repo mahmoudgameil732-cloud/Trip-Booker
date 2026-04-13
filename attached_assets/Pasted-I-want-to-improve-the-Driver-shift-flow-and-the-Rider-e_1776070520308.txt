@@ -1,0 +1,146 @@
+I want to improve the Driver shift flow and the Rider empty-state behavior in Muasla | مواصلة.
+
+IMPORTANT:
+- Use real database-backed logic
+- No fake/demo data
+- No broken flow
+- Do not show technical errors to the user
+- Show clean user-friendly messages instead
+
+==================================================
+1) DRIVER CAN END SHIFT BY HIMSELF
+==================================================
+
+I want the Driver to be able to end the current shift manually from the Driver app.
+
+Add a button:
+- End Shift / إنهاء الشيفت
+
+Behavior:
+- When Driver clicks "End Shift":
+  - current shift status becomes ended
+  - all current active trip operations for that shift stop
+  - driver is removed from active shift state
+  - driver can later request a new shift normally
+
+IMPORTANT:
+- Ending the shift must be stored in the real database
+- It must not remain active after logout/login
+- Once shift is ended, it should not still appear as active
+
+==================================================
+2) DRIVER CAN REQUEST A NEW SHIFT AFTER ENDING THE OLD ONE
+==================================================
+
+After the Driver ends the shift:
+- allow the Driver to request a new shift again normally
+
+Important:
+- when requesting a new shift, the Driver should be able to choose:
+  - new route / مواصلة
+  - new stations
+  - new shift timing
+- do NOT force the same old route/station/shift as before
+- the new request should behave like a fresh shift request
+
+In other words:
+- old shift ends
+- driver becomes free
+- driver can submit a new shift request with new places and settings
+
+==================================================
+3) DO NOT LOCK DRIVER TO PREVIOUS SHIFT DATA
+==================================================
+
+Current or possible issue:
+- after ending a shift, the system may still keep old route/station values
+
+Fix this:
+- when Driver starts a new shift request, show fresh selectable fields
+- allow new route/station selection from current Admin-created data
+- do not auto-fill only the previous old shift unless optional
+
+==================================================
+4) RIDER EMPTY STATE WHEN NO TRIPS EXIST
+==================================================
+
+If there are no available trips because:
+- no drivers are available
+- no active shifts exist
+- no trips are generated
+
+Then do NOT show technical error messages.
+
+Instead, show a clean friendly message such as:
+
+Arabic:
+"لا توجد رحلات متاحة حاليًا، حاول مرة أخرى لاحقًا"
+
+English:
+"No trips are available right now. Please try again later."
+
+Optional helpful message:
+Arabic:
+"يمكنك اختيار وقت آخر أو العودة لاحقًا"
+English:
+"You can choose another time or check again later."
+
+==================================================
+5) EMPTY STATE UI REQUIREMENT
+==================================================
+
+Design a proper empty state screen/card for Rider search results:
+
+- clean icon or illustration
+- friendly message
+- optional retry button
+- optional back button
+- no raw error text
+- no crash
+- no blank screen
+
+==================================================
+6) ADMIN / SYSTEM LOGIC
+==================================================
+
+When no drivers are available:
+- Rider search should return empty results gracefully
+- App should understand the reason
+- UI should display user-friendly state instead of system failure
+
+When Driver ends shift:
+- related future trips for that shift should be handled correctly
+- driver should be free to request a new shift
+- shift status should be updated in database
+
+==================================================
+7) DATABASE / STATUS LOGIC
+==================================================
+
+Update shift statuses clearly:
+
+Possible shift statuses:
+- pending
+- approved
+- active
+- ended
+- cancelled
+
+Rules:
+- active shift → driver currently working
+- ended shift → driver can request new shift
+- pending shift → waiting for admin approval
+
+==================================================
+8) OUTPUT
+==================================================
+
+Show me:
+- how Driver can now end a shift
+- how Driver can request a new shift afterward
+- how old shift data no longer blocks the new request
+- what empty-state message is shown to Rider when no trips exist
+- what database/status logic was updated
+
+Do NOT just explain.
+Implement the real logic and the friendly empty state.
