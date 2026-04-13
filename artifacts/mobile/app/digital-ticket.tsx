@@ -128,6 +128,12 @@ export default function DigitalTicketScreen() {
             <TicketRow label="Phone" value={booking.passengerPhone} colors={colors} />
             <TicketRow label="Seats" value={booking.seats.join(", ")} colors={colors} />
             <TicketRow label="Passengers" value={String(booking.passengers)} colors={colors} />
+            {booking.trip.driverName ? (
+              <TicketRow label="Driver / السائق" value={booking.trip.driverName} colors={colors} />
+            ) : null}
+            {booking.trip.vehicleNumber && booking.trip.vehicleNumber !== "#0000" ? (
+              <TicketRow label="Vehicle No. / رقم العربية" value={booking.trip.vehicleNumber} colors={colors} />
+            ) : null}
             <TicketRow label="Operator" value={booking.trip.operator} colors={colors} />
             <TicketRow label="Bus Type" value={booking.trip.busType} colors={colors} />
             <TicketRow label="Date" value={booking.trip.date} colors={colors} />

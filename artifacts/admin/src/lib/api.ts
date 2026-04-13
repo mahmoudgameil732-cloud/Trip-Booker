@@ -72,6 +72,11 @@ export const api = {
   rejectShiftRequest: (id: number, notes?: string) =>
     request(`/admin/shift-requests/${id}/reject`, { method: "PATCH", body: JSON.stringify({ notes }) }),
 
+  // Driver Shifts (Active Sessions)
+  getActiveDriverShifts: () => request("/shifts/active"),
+  endDriverShift: (id: number) =>
+    request(`/shifts/${id}/end`, { method: "POST" }),
+
   // Shift Templates
   getShiftTemplates: () => request("/admin/shift-templates"),
   createShiftTemplate: (data: Record<string, unknown>) =>

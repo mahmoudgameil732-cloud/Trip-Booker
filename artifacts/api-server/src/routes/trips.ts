@@ -42,10 +42,6 @@ router.get("/", async (req, res) => {
   try {
     const { from, to } = req.query as { from?: string; to?: string };
 
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, "0");
-    const nowHHMM = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-
     const allTrips = await db
       .select({
         id: tripsTable.id,
@@ -57,6 +53,7 @@ router.get("/", async (req, res) => {
         status: tripsTable.status,
         totalSeats: tripsTable.totalSeats,
         routeId: tripsTable.routeId,
+        driverId: tripsTable.driverId,
         routeName: routesTable.name,
         fromCity: routesTable.fromCity,
         toCity: routesTable.toCity,
@@ -64,37 +61,25 @@ router.get("/", async (req, res) => {
         durationMinutes: routesTable.durationMinutes,
         loadingMinutes: routesTable.loadingMinutes,
         driverName: usersTable.name,
+        driverPhone: usersTable.phone,
+        vehicleNumber: driversTable.vehicleNumber,
       })
       .from(tripsTable)
       .leftJoin(routesTable, eq(tripsTable.routeId, routesTable.id))
       .leftJoin(driversTable, eq(tripsTable.driverId, driversTable.id))
       .leftJoin(usersTable, eq(driversTable.userId, usersTable.id))
-      .where(eq(tripsTable.status, "scheduled"));
+      .where(and(
+        ne(tripsTable.status, "cancelled"),
+        ne(tripsTable.status, "hidden" as any),
+      ));
 
     const filtered = allTrips.filter((t) => {
-      const depTime = t.departureTime ?? "";
-      let depHHMM = "";
-      const match12 = depTime.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
-      if (match12) {
-        let h = parseInt(match12[1]);
-        const m = parseInt(match12[2]);
-        const ampm = match12[3].toUpperCase();
-        if (ampm === "PM" && h !== 12) h += 12;
-        if (ampm === "AM" && h === 12) h = 0;
-        depHHMM = `${pad(h)}:${pad(m)}`;
-      } else {
-        depHHMM = depTime.substring(0, 5);
-      }
-
-      if (depHHMM < nowHHMM) return false;
-
       if (!from && !to) return true;
       const fc = (t.fromCity ?? "").toLowerCase();
       const tc = (t.toCity ?? "").toLowerCase();
       const fromQ = (from ?? "").toLowerCase();
       const toQ = (to ?? "").toLowerCase();
-      const forwardMatch = (!from || fc.includes(fromQ)) && (!to || tc.includes(toQ));
-      return forwardMatch;
+      return (!from || fc.includes(fromQ)) && (!to || tc.includes(toQ));
     });
 
     const withBookings = await Promise.all(
@@ -137,10 +122,11 @@ router.get("/driver/:driverId", async (req, res) => {
         durationMinutes: routesTable.durationMinutes,
         loadingMinutes: routesTable.loadingMinutes,
         vehicleLabel: tripsTable.vehicleLabel,
+        shiftRequestId: tripsTable.shiftRequestId,
       })
       .from(tripsTable)
       .leftJoin(routesTable, eq(tripsTable.routeId, routesTable.id))
-      .where(eq(tripsTable.driverId, driverId))
+      .where(and(eq(tripsTable.driverId, driverId), ne(tripsTable.status, "cancelled")))
       .orderBy(tripsTable.departureTime);
 
     const withBookings = await Promise.all(
@@ -197,6 +183,7 @@ router.get("/:id", async (req, res) => {
         driverUserId: driversTable.userId,
         driverName: usersTable.name,
         driverPhone: usersTable.phone,
+        vehicleNumber: driversTable.vehicleNumber,
       })
       .from(tripsTable)
       .leftJoin(routesTable, eq(tripsTable.routeId, routesTable.id))

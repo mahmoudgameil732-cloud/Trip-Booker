@@ -1,0 +1,111 @@
+I want to improve the trip visibility and shift ending logic in Muasla | مواصلة.
+
+IMPORTANT:
+- Use real database-backed logic only
+- No fake/demo data
+- Admin actions must affect both Driver and Rider correctly
+
+==================================================
+1) ENDING A DRIVER SHIFT FROM ADMIN
+==================================================
+
+When Admin ends or deactivates a Driver shift:
+
+- all trips belonging to that driver’s active shift must be removed/deactivated
+- those trips must no longer appear in Driver trip list
+- those trips must also stop appearing in Rider search results
+- shift state should become ended / inactive
+- trip state should become cancelled / inactive / hidden from search depending on system logic
+
+In short:
+Admin ends shift →
+Driver loses those assigned trips →
+Rider can no longer see or book those trips
+
+==================================================
+2) TRIPS MUST APPEAR IN RIDER SEARCH EVEN FOR FUTURE DAYS
+==================================================
+
+Current issue:
+- I do not want Rider search to depend only on today's date or only current day trips
+
+Required behavior:
+- Trips that are created in the system should appear in search as long as they are valid upcoming trips
+- If the trip is tomorrow, it should still appear when Rider searches
+- If the trip is later today, it should appear
+- If the trip is in the future and available, it should be searchable
+
+So:
+- do NOT limit Rider search to today only
+- show all relevant upcoming trips
+- allow Rider to discover and book future trips too
+
+==================================================
+3) SEARCH LOGIC
+==================================================
+
+When Rider searches by:
+- route
+- from station
+- to station
+
+Search results should include:
+- today’s upcoming trips
+- tomorrow’s trips
+- future scheduled trips
+- only valid trips that are still active and bookable
+
+Search results should NOT include:
+- expired trips
+- cancelled trips
+- trips from ended/deactivated shifts
+
+==================================================
+4) ADMIN CONTROL
+==================================================
+
+Admin should have clear control over:
+- ending a shift
+- deactivating a shift
+- seeing which trips will be affected
+- hiding affected trips from Rider search
+- removing trips from Driver trip list when shift ends
+
+==================================================
+5) DATABASE / STATUS LOGIC
+==================================================
+
+Please update the logic so that:
+
+Shift statuses can include:
+- pending
+- approved
+- active
+- ended
+- cancelled
+
+Trip statuses can include:
+- scheduled
+- active
+- departed
+- completed
+- cancelled
+- hidden
+
+Rules:
+- if shift is ended by Admin, linked trips should no longer be searchable
+- if trip is cancelled/hidden, Rider should not see it in search
+- Driver should not see ended-shift trips as active trips
+
+==================================================
+6) OUTPUT
+==================================================
+
+Show me:
+- how ending a shift removes trips from Driver and Rider
+- how Rider search now includes future trips (including tomorrow)
+- what statuses/filters were updated
+- what backend/database logic was changed
+
+Do NOT just explain.
+Implement the real logic fully.

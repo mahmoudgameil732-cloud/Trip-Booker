@@ -1,0 +1,97 @@
+I want to add Driver and Vehicle identification details to the ticket in Muasla | مواصلة.
+
+IMPORTANT:
+- Use real database-backed data only
+- No fake or placeholder driver/vehicle info
+- Every driver must have an assigned vehicle number
+
+==================================================
+1) DRIVER MUST HAVE A VEHICLE NUMBER
+==================================================
+
+Add a required field for every Driver:
+
+- vehicle_number / car number / رقم العربية
+
+This must be stored in the real database and linked to the driver profile.
+
+Each driver should have:
+- full name
+- phone
+- vehicle type
+- vehicle number
+
+==================================================
+2) SHOW DRIVER + VEHICLE INFO ON RIDER TICKET
+==================================================
+
+When the Rider completes booking and receives the ticket, the ticket must also show:
+
+- Driver name / اسم السائق
+- Vehicle number / رقم العربية
+
+This data must come from:
+- the actual trip
+- the actual assigned driver
+- the actual driver profile
+
+==================================================
+3) RIDER MUST SEE THIS INFO CLEARLY
+==================================================
+
+On the booking confirmation / ticket screen, show clearly:
+
+- Route name
+- From / To
+- Departure time
+- Seat number
+- Driver name
+- Vehicle number
+- Booking code / QR code
+
+So the Rider knows exactly:
+- who the driver is
+- which vehicle they should board
+
+==================================================
+4) DATABASE UPDATE
+==================================================
+
+Update the database to support this.
+
+Driver-related fields should include:
+- driver_id
+- full_name
+- phone
+- vehicle_type
+- vehicle_number
+
+Trips must be linked to:
+- driver_id
+
+Bookings/tickets should be able to access:
+- driver name
+- vehicle number
+through the assigned trip
+
+==================================================
+5) DRIVER ASSIGNMENT RULE
+==================================================
+
+Only show Driver name and Vehicle number on the Rider ticket if:
+- the trip is assigned to a real driver
+- the shift is approved
+- the trip is active/scheduled
+
+==================================================
+6) OUTPUT
+==================================================
+
+Show me:
+- where vehicle number was added
+- how it is linked to Driver
+- how Rider ticket now shows Driver name and vehicle number
+- what database fields were added/updated
+
+Do NOT just explain.
+Implement this with real database-backed logic.

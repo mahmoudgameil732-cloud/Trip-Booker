@@ -91,6 +91,7 @@ export interface ApiTrip {
   status: string;
   totalSeats: number;
   routeId: number;
+  driverId?: number | null;
   routeName: string;
   fromCity: string;
   toCity: string;
@@ -98,6 +99,8 @@ export interface ApiTrip {
   durationMinutes: number;
   loadingMinutes: number;
   driverName: string | null;
+  driverPhone?: string | null;
+  vehicleNumber?: string | null;
   bookedSeats: number;
   availableSeats: number;
   takenSeatNums?: number[];

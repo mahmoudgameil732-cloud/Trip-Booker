@@ -97,6 +97,10 @@ export default function PaymentScreen() {
       });
 
       const bookingRef = dbBooking.booking?.bookingCode ?? `MUA-${Date.now().toString().slice(-6)}`;
+      const h = Math.floor((trip.durationMinutes ?? 0) / 60);
+      const m = (trip.durationMinutes ?? 0) % 60;
+      const duration = h > 0 ? `${h}h ${m > 0 ? m + "m" : ""}`.trim() : `${m}m`;
+
       const localBooking: Booking = {
         id: String(dbBooking.booking?.id ?? Date.now()),
         bookingRef,
@@ -105,10 +109,22 @@ export default function PaymentScreen() {
           from: trip.fromCity,
           to: trip.toCity,
           departureTime: trip.departureTime,
+          arrivalTime: trip.arrivalTime ?? "",
+          duration,
           operator: trip.routeName,
           busType: "Microbus",
           price: trip.price,
-          availableSeats: (trip.totalSeats ?? 14) - (trip.bookedSeats ?? 0),
+          seatsAvailable: (trip.totalSeats ?? 14) - (trip.bookedSeats ?? 0),
+          amenities: [],
+          rating: 4.5,
+          date: new Date().toISOString().slice(0, 10),
+          vehicleLabel: trip.vehicleLabel,
+          shiftPeriod: trip.shiftPeriod,
+          direction: trip.direction,
+          loadingMinutes: trip.loadingMinutes,
+          durationMinutes: trip.durationMinutes,
+          driverName: trip.driverName ?? null,
+          vehicleNumber: trip.vehicleNumber ?? null,
         },
         seats: selectedSeats,
         passengers: numPassengers,

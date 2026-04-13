@@ -21,6 +21,8 @@ export interface Trip {
   direction?: string | null;
   loadingMinutes?: number;
   durationMinutes?: number;
+  driverName?: string | null;
+  vehicleNumber?: string | null;
 }
 
 export interface Booking {

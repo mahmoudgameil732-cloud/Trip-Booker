@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, driverShiftsTable, driversTable, tripsTable, routesTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { db, driverShiftsTable, driversTable, tripsTable, routesTable, usersTable } from "@workspace/db";
+import { eq, and, ne, inArray } from "drizzle-orm";
 
 const router = Router();
 
@@ -122,14 +122,64 @@ router.post("/:id/end", async (req, res) => {
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "Invalid shift id" });
 
+    const [existing] = await db
+      .select({ id: driverShiftsTable.id, driverId: driverShiftsTable.driverId })
+      .from(driverShiftsTable)
+      .where(eq(driverShiftsTable.id, id))
+      .limit(1);
+
+    if (!existing) return res.status(404).json({ error: "Shift not found" });
+
+    // Cancel all scheduled/active trips belonging to this driver
+    const cancelledTrips = await db
+      .update(tripsTable)
+      .set({ status: "cancelled" })
+      .where(and(
+        eq(tripsTable.driverId, existing.driverId),
+        ne(tripsTable.status, "completed"),
+        ne(tripsTable.status, "cancelled"),
+      ))
+      .returning({ id: tripsTable.id });
+
     const [shift] = await db
       .update(driverShiftsTable)
       .set({ status: "completed", endedAt: new Date(), queueStatus: "idle", activeTripId: null })
       .where(eq(driverShiftsTable.id, id))
       .returning();
 
-    if (!shift) return res.status(404).json({ error: "Shift not found" });
-    return res.json({ shift });
+    return res.json({ shift, cancelledTrips: cancelledTrips.length });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// GET /shifts/active — list all active driver shifts (for admin)
+router.get("/active", async (_req, res) => {
+  try {
+    const shifts = await db
+      .select({
+        id: driverShiftsTable.id,
+        driverId: driverShiftsTable.driverId,
+        station: driverShiftsTable.station,
+        shiftPeriod: driverShiftsTable.shiftPeriod,
+        status: driverShiftsTable.status,
+        queueStatus: driverShiftsTable.queueStatus,
+        queuePosition: driverShiftsTable.queuePosition,
+        startedAt: driverShiftsTable.startedAt,
+        endedAt: driverShiftsTable.endedAt,
+        activeTripId: driverShiftsTable.activeTripId,
+        driverName: usersTable.name,
+        driverPhone: usersTable.phone,
+        vehicleType: driversTable.vehicleType,
+        vehicleNumber: driversTable.vehicleNumber,
+      })
+      .from(driverShiftsTable)
+      .leftJoin(driversTable, eq(driverShiftsTable.driverId, driversTable.id))
+      .leftJoin(usersTable, eq(driversTable.userId, usersTable.id))
+      .where(eq(driverShiftsTable.status, "active"))
+      .orderBy(driverShiftsTable.startedAt);
+    return res.json(shifts);
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Internal server error" });
