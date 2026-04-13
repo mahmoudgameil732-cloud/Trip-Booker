@@ -6,7 +6,7 @@ const router = Router();
 
 router.post("/", async (req, res) => {
   try {
-    const { driverId, routeId, shiftPeriod, firstDeparture, tripsPerDay, totalSeats, notes } = req.body;
+    const { driverId, routeId, shiftPeriod, firstDeparture, tripsPerDay, totalSeats, notes, systemId } = req.body;
     if (!driverId || !routeId) return res.status(400).json({ error: "driverId and routeId are required" });
 
     const existing = await db
@@ -33,6 +33,7 @@ router.post("/", async (req, res) => {
     const [request] = await db.insert(driverShiftRequestsTable).values({
       driverId,
       routeId,
+      systemId: systemId ? parseInt(systemId) : null,
       shiftPeriod: shiftPeriod ?? "morning",
       firstDeparture: firstDeparture ?? "07:00",
       tripsPerDay: parseInt(tripsPerDay ?? "5"),

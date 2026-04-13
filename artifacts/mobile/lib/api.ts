@@ -193,6 +193,17 @@ export interface ApiRating {
   raterName: string | null;
 }
 
+export interface ApiRouteSystem {
+  id: number;
+  routeId: number;
+  name: string;
+  departureTime: string;
+  shiftType: string;
+  isActive: boolean;
+  createdAt: string;
+  routeName: string | null;
+}
+
 export const api = {
   auth: {
     signup: (data: {
@@ -339,6 +350,7 @@ export const api = {
       totalSeats: number;
       notes?: string;
       shiftTemplateId?: number;
+      systemId?: number;
     }) =>
       request<{ request: ApiShiftRequest }>("/shift-requests", {
         method: "POST",
@@ -348,6 +360,14 @@ export const api = {
       request<ApiShiftRequest[]>(`/shift-requests/driver/${driverId}`),
     cancel: (id: number) =>
       request<{ success: boolean }>(`/shift-requests/${id}/cancel`, { method: "PATCH" }),
+  },
+
+  routeSystems: {
+    getByRoute: (routeId: number, shiftType?: string) => {
+      const params = new URLSearchParams({ routeId: String(routeId) });
+      if (shiftType) params.set("shiftType", shiftType);
+      return request<ApiRouteSystem[]>(`/route-systems?${params.toString()}`);
+    },
   },
 
   shiftTemplates: {

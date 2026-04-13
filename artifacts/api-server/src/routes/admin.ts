@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, usersTable, driversTable, bookingsTable, tripsTable, routesTable, stationsTable, queueTable, notificationsTable, driverShiftRequestsTable, shiftTemplatesTable } from "@workspace/db";
+import { db, usersTable, driversTable, bookingsTable, tripsTable, routesTable, stationsTable, queueTable, notificationsTable, driverShiftRequestsTable, shiftTemplatesTable, driverShiftsTable } from "@workspace/db";
 import { eq, count, and, desc, or, ilike, inArray } from "drizzle-orm";
 import { generateTripsFromTemplate, toMinutes, toHHMM } from "./shift-templates";
 
@@ -359,6 +359,45 @@ router.patch("/trips/:id", async (req, res) => {
     const [trip] = await db.update(tripsTable).set(update).where(eq(tripsTable.id, id)).returning();
     if (!trip) return res.status(404).json({ error: "Trip not found" });
     return res.json(trip);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.delete("/trips/clear-old", async (req, res) => {
+  try {
+    const activeShiftDriverIds = await db
+      .select({ driverId: driverShiftsTable.driverId, routeId: driverShiftsTable.routeId })
+      .from(driverShiftsTable)
+      .where(eq(driverShiftsTable.status, "active"));
+
+    const activeDriverRoutes = activeShiftDriverIds.map(r => `${r.driverId}-${r.routeId}`);
+
+    const allTrips = await db
+      .select({ id: tripsTable.id, driverId: tripsTable.driverId, routeId: tripsTable.routeId, status: tripsTable.status })
+      .from(tripsTable);
+
+    const toDelete = allTrips.filter(trip => {
+      if (trip.status === "completed" || trip.status === "cancelled") return true;
+      const key = `${trip.driverId}-${trip.routeId}`;
+      return !activeDriverRoutes.includes(key);
+    });
+
+    if (toDelete.length === 0) {
+      return res.json({ deleted: 0, message: "No old trips to clear" });
+    }
+
+    const ids = toDelete.map(t => t.id);
+    // Null out activeTripId in driver_shifts first (FK constraint)
+    await db.update(driverShiftsTable)
+      .set({ activeTripId: null })
+      .where(inArray(driverShiftsTable.activeTripId, ids));
+    // Delete bookings linked to these trips (FK constraint)
+    await db.delete(bookingsTable).where(inArray(bookingsTable.tripId, ids));
+    await db.delete(tripsTable).where(inArray(tripsTable.id, ids));
+
+    return res.json({ deleted: ids.length, message: `Cleared ${ids.length} old trips` });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Internal server error" });

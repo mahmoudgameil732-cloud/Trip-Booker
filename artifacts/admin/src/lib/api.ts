@@ -86,4 +86,20 @@ export const api = {
     request(`/admin/shift-templates/${id}`, { method: "DELETE" }),
   previewShiftTemplate: (id: number) =>
     request(`/admin/shift-templates/${id}/preview`),
+
+  // Route Systems
+  getRouteSystems: (routeId?: number) => {
+    const params = routeId ? `?routeId=${routeId}` : "";
+    return request(`/route-systems${params}`);
+  },
+  createRouteSystem: (data: { routeId: number; name: string; departureTime: string; shiftType: string }) =>
+    request("/route-systems", { method: "POST", body: JSON.stringify(data) }),
+  deleteRouteSystem: (id: number) =>
+    request(`/route-systems/${id}`, { method: "DELETE" }),
+  toggleRouteSystem: (id: number, isActive: boolean) =>
+    request(`/route-systems/${id}`, { method: "PATCH", body: JSON.stringify({ isActive }) }),
+
+  // Clear Old Trips
+  clearOldTrips: () =>
+    request("/admin/trips/clear-old", { method: "DELETE" }),
 };

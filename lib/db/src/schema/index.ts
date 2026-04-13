@@ -81,11 +81,22 @@ export const shiftTemplatesTable = pgTable("shift_templates", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const routeSystemsTable = pgTable("route_systems", {
+  id: serial("id").primaryKey(),
+  routeId: integer("route_id").notNull().references(() => routesTable.id),
+  name: text("name").notNull(),
+  departureTime: text("departure_time").notNull(),
+  shiftType: text("shift_type").notNull().default("morning"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const driverShiftRequestsTable = pgTable("driver_shift_requests", {
   id: serial("id").primaryKey(),
   driverId: integer("driver_id").notNull().references(() => driversTable.id),
   routeId: integer("route_id").notNull().references(() => routesTable.id),
   shiftTemplateId: integer("shift_template_id").references(() => shiftTemplatesTable.id),
+  systemId: integer("system_id").references(() => routeSystemsTable.id),
   shiftPeriod: shiftEnum("shift_period").notNull().default("morning"),
   status: shiftRequestStatusEnum("status").notNull().default("pending"),
   firstDeparture: text("first_departure").notNull().default("07:00"),
@@ -191,5 +202,6 @@ export type DriverShiftRequest = typeof driverShiftRequestsTable.$inferSelect;
 export type Queue = typeof queueTable.$inferSelect;
 export type Notification = typeof notificationsTable.$inferSelect;
 export type Rating = typeof ratingsTable.$inferSelect;
+export type RouteSystem = typeof routeSystemsTable.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertBooking = z.infer<typeof insertBookingSchema>;
