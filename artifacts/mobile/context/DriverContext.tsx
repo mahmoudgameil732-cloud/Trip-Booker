@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api, type ApiDriver, type ApiShift, type ApiTrip, type ApiUser } from "@/lib/api";
 
 export type VehicleType = "microbus" | "car";
@@ -53,6 +53,7 @@ interface DriverContextType {
   queue: QueueInfo;
   activeTrip: ActiveTrip | null;
   activeShiftId: number | null;
+  shiftEndedExternally: boolean;
   isLoading: boolean;
   login: (phone: string, password: string) => Promise<boolean>;
   signup: (data: Partial<DriverProfile> & { password: string }) => Promise<void>;
@@ -66,6 +67,7 @@ interface DriverContextType {
   arriveAtDestination: () => Promise<void>;
   endTrip: () => Promise<void>;
   endShift: () => Promise<void>;
+  clearEndedShift: () => void;
   updateShift: (shift: ShiftPeriod) => void;
 }
 
@@ -119,7 +121,34 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
   const [queue, setQueue] = useState<QueueInfo>(DEFAULT_QUEUE);
   const [activeTrip, setActiveTrip] = useState<ActiveTrip | null>(null);
   const [activeShiftId, setActiveShiftId] = useState<number | null>(null);
+  const [shiftEndedExternally, setShiftEndedExternally] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const driverRef = useRef<DriverProfile | null>(null);
+  const activeShiftIdRef = useRef<number | null>(null);
+
+  useEffect(() => { driverRef.current = driver; }, [driver]);
+  useEffect(() => { activeShiftIdRef.current = activeShiftId; }, [activeShiftId]);
+
+  // Poll every 30s to detect if admin ended the shift externally
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      const d = driverRef.current;
+      const sid = activeShiftIdRef.current;
+      if (!d?.dbId || !sid) return;
+      try {
+        await api.shifts.getActive(d.dbId);
+      } catch {
+        // 404 means shift is no longer active — it was ended externally
+        setShiftEndedExternally(true);
+        setActiveShiftId(null);
+        activeShiftIdRef.current = null;
+        setActiveTrip(null);
+        setQueue(DEFAULT_QUEUE);
+        await AsyncStorage.removeItem(SHIFT_ID_KEY);
+      }
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     AsyncStorage.getItem(DRIVER_STORAGE_KEY).then((raw) => {
@@ -369,11 +398,17 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
     if (activeShiftId) {
       await api.shifts.end(activeShiftId).catch(() => {});
       setActiveShiftId(null);
+      activeShiftIdRef.current = null;
       await AsyncStorage.removeItem(SHIFT_ID_KEY);
     }
     setActiveTrip(null);
     setQueue(DEFAULT_QUEUE);
+    setShiftEndedExternally(false);
   }, [driver, activeShiftId]);
+
+  const clearEndedShift = useCallback(() => {
+    setShiftEndedExternally(false);
+  }, []);
 
   const updateShift = useCallback((shift: ShiftPeriod) => {
     setDriver((d) => {
@@ -391,6 +426,7 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
         queue,
         activeTrip,
         activeShiftId,
+        shiftEndedExternally,
         isLoading,
         login,
         signup,
@@ -404,6 +440,7 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
         arriveAtDestination,
         endTrip,
         endShift,
+        clearEndedShift,
         updateShift,
       }}
     >

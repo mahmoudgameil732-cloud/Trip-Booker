@@ -157,7 +157,7 @@ export default function TripResultsScreen() {
               <Text
                 style={[
                   styles.sortLabel,
-                  { color: sortMode === btn.key ? "#fff" : colors.onSurfaceVariant },
+                  { color: sortMode === btn.key ? "#fff" : colors.mutedForeground },
                 ]}
               >
                 {btn.label}
@@ -176,9 +176,12 @@ export default function TripResultsScreen() {
         </View>
       ) : error ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32 }}>
-          <Feather name="alert-circle" size={40} color={colors.destructive} />
-          <Text style={{ marginTop: 12, color: colors.mutedForeground, fontSize: 14, textAlign: "center" }}>
-            {error}
+          <Feather name="wifi-off" size={44} color={colors.destructive} />
+          <Text style={{ marginTop: 16, fontWeight: "800", fontSize: 17, color: colors.foreground, textAlign: "center" }}>
+            Connection Problem
+          </Text>
+          <Text style={{ marginTop: 6, color: colors.mutedForeground, fontSize: 14, textAlign: "center", lineHeight: 22 }}>
+            Could not reach the server.{"\n"}Please check your connection and try again.
           </Text>
           <Pressable
             onPress={() => {
@@ -195,15 +198,23 @@ export default function TripResultsScreen() {
         </View>
       ) : sorted.length === 0 ? (
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32 }}>
-          <Feather name="search" size={40} color={colors.mutedForeground} />
-          <Text style={{ marginTop: 12, fontWeight: "700", fontSize: 16, color: colors.foreground }}>
-            No trips found
+          <View style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: colors.surfaceContainerHigh, alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
+            <Feather name="map" size={36} color={colors.mutedForeground} />
+          </View>
+          <Text style={{ fontWeight: "800", fontSize: 18, color: colors.foreground, textAlign: "center" }}>
+            No trips available right now
           </Text>
-          <Text style={{ marginTop: 6, color: colors.mutedForeground, fontSize: 14, textAlign: "center" }}>
-            No scheduled trips from {fromParam} to {toParam}.{"\n"}Try different cities.
+          <Text style={{ fontSize: 15, color: colors.mutedForeground, marginTop: 4, textAlign: "center" }}>
+            لا توجد رحلات متاحة حاليًا
+          </Text>
+          <Text style={{ marginTop: 14, color: colors.mutedForeground, fontSize: 14, textAlign: "center", lineHeight: 22 }}>
+            No scheduled trips from {fromParam} to {toParam}.{"\n"}Try another time or check again later.
+          </Text>
+          <Text style={{ marginTop: 4, color: colors.mutedForeground, fontSize: 13, textAlign: "center" }}>
+            جرّب وقتًا آخر أو عد لاحقًا
           </Text>
           <Pressable onPress={() => router.back()} style={[styles.retryBtn, { backgroundColor: colors.primary }]}>
-            <Text style={{ color: "#fff", fontWeight: "700", fontSize: 14 }}>Change Search</Text>
+            <Text style={{ color: "#fff", fontWeight: "700", fontSize: 14 }}>Change Search / تغيير البحث</Text>
           </Pressable>
         </View>
       ) : (

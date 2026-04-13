@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, tripsTable, routesTable, stationsTable, driversTable, usersTable, bookingsTable, notificationsTable } from "@workspace/db";
-import { eq, and, ne } from "drizzle-orm";
+import { eq, and, ne, inArray } from "drizzle-orm";
 
 const router = Router();
 
@@ -68,10 +68,7 @@ router.get("/", async (req, res) => {
       .leftJoin(routesTable, eq(tripsTable.routeId, routesTable.id))
       .leftJoin(driversTable, eq(tripsTable.driverId, driversTable.id))
       .leftJoin(usersTable, eq(driversTable.userId, usersTable.id))
-      .where(and(
-        ne(tripsTable.status, "cancelled"),
-        ne(tripsTable.status, "hidden" as any),
-      ));
+      .where(inArray(tripsTable.status, ["scheduled", "active"]));
 
     const filtered = allTrips.filter((t) => {
       if (!from && !to) return true;

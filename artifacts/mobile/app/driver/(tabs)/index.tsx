@@ -23,7 +23,7 @@ const SHIFT_LABELS: Record<string, string> = {
 export default function DriverHomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { driver, queue, activeTrip } = useDriver();
+  const { driver, queue, activeTrip, shiftEndedExternally, clearEndedShift } = useDriver();
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 : insets.bottom + 84;
@@ -53,6 +53,21 @@ export default function DriverHomeScreen() {
       </View>
 
       <View style={styles.body}>
+        {/* Shift ended externally banner */}
+        {shiftEndedExternally && (
+          <View style={[styles.shiftEndedCard, { backgroundColor: "#fef2f2", borderColor: "#fca5a5" }]}>
+            <View style={styles.shiftEndedIcon}>
+              <Feather name="alert-octagon" size={22} color="#dc2626" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.shiftEndedTitle, { color: "#dc2626" }]}>Your shift has been ended</Text>
+              <Text style={[styles.shiftEndedSub, { color: "#b91c1c" }]}>
+                تم إنهاء شيفتك · Please start a new shift to continue working
+              </Text>
+            </View>
+          </View>
+        )}
+
         {/* Start / Active shift CTA */}
         {!isOnShift ? (
           <Pressable
@@ -265,4 +280,22 @@ const styles = StyleSheet.create({
   actionIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   actionLabel: { fontSize: 14, fontWeight: "700" },
   actionSub: { fontSize: 12, fontWeight: "500" },
+  shiftEndedCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    padding: 16,
+  },
+  shiftEndedIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: "#fee2e2",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shiftEndedTitle: { fontSize: 15, fontWeight: "800", marginBottom: 3 },
+  shiftEndedSub: { fontSize: 12, fontWeight: "500", lineHeight: 18 },
 });
