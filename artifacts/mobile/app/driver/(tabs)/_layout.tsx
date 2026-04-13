@@ -51,6 +51,7 @@ export default function DriverTabLayout() {
         options={{
           title: "Schedule",
           tabBarIcon: ({ color }) => <Feather name="calendar" size={22} color={color} />,
+          href: null,
         }}
       />
       <Tabs.Screen

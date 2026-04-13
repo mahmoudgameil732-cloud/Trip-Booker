@@ -55,9 +55,12 @@ export default function DriverShiftScreen() {
   const [templates, setTemplates] = useState<ApiShiftTemplate[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<number | null>(null);
 
+  const [forceNewRequest, setForceNewRequest] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+
   const pendingRequest = shiftRequests.find(r => r.status === "pending");
   const approvedRequest = shiftRequests.find(r => r.status === "approved");
-  const hasActiveRequest = !!pendingRequest || !!approvedRequest;
+  const hasActiveRequest = !forceNewRequest && (!!pendingRequest || !!approvedRequest);
 
   useEffect(() => {
     api.trips.getRoutes()
@@ -108,6 +111,7 @@ export default function DriverShiftScreen() {
         shiftTemplateId: selectedTemplateId ?? undefined,
       });
       setShiftRequests(prev => [...prev, res.request]);
+      setForceNewRequest(false);
       const tmpl = templates.find(t => t.id === selectedTemplateId);
       const msg = tmpl
         ? `Request submitted with template "${tmpl.name}". Admin will approve shortly.`
@@ -125,13 +129,24 @@ export default function DriverShiftScreen() {
     if (!approvedRequest) return;
     updateShift(approvedRequest.shiftPeriod as ShiftPeriod);
     await joinQueue();
-    // Queue disabled — go directly to trip schedule view
     router.replace("/driver");
   }
 
   async function handleResumeShift() {
-    // Queue disabled — go to driver home / trip schedule
     router.replace("/driver");
+  }
+
+  async function handleCancelRequest(requestId: number) {
+    setCancelling(true);
+    try {
+      await api.shiftRequests.cancel(requestId);
+      setShiftRequests(prev => prev.map(r => r.id === requestId ? { ...r, status: "cancelled" } : r));
+      setForceNewRequest(true);
+    } catch {
+      Alert.alert("Error", "Could not cancel request. Please try again.");
+    } finally {
+      setCancelling(false);
+    }
   }
 
   function fmt12(t: string) {
@@ -190,7 +205,7 @@ export default function DriverShiftScreen() {
       )}
 
       {/* Pending Request Banner */}
-      {pendingRequest && !existingShift && (
+      {pendingRequest && !existingShift && !forceNewRequest && (
         <View style={[styles.banner, { backgroundColor: "#fef9ec", borderColor: "#d97706" }]}>
           <View style={styles.bannerRow}>
             <View style={[styles.bannerIcon, { backgroundColor: "#d97706" }]}>
@@ -211,15 +226,22 @@ export default function DriverShiftScreen() {
               <Feather name="loader" size={12} color="#d97706" />
               <Text style={[styles.badgeText, { color: "#92400e" }]}>Pending Review · قيد المراجعة</Text>
             </View>
-            <Text style={[styles.bannerSub, { color: "#b45309", fontSize: 11 }]}>
-              {new Date(pendingRequest.createdAt).toLocaleDateString("en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-            </Text>
           </View>
+          <Pressable
+            onPress={() => handleCancelRequest(pendingRequest.id)}
+            disabled={cancelling}
+            style={({ pressed }) => [styles.changeRouteBtn, { opacity: pressed || cancelling ? 0.6 : 1 }]}
+          >
+            <Feather name="refresh-cw" size={14} color="#92400e" />
+            <Text style={[styles.changeRouteBtnText, { color: "#92400e" }]}>
+              {cancelling ? "Cancelling..." : "Cancel & Choose Different Route · اختر مسارًا مختلفًا"}
+            </Text>
+          </Pressable>
         </View>
       )}
 
       {/* Approved Request Banner */}
-      {approvedRequest && !existingShift && (
+      {approvedRequest && !existingShift && !forceNewRequest && (
         <View style={[styles.banner, { backgroundColor: "#e8f4e8", borderColor: "#2e7d32" }]}>
           <View style={styles.bannerRow}>
             <View style={[styles.bannerIcon, { backgroundColor: "#2e7d32" }]}>
@@ -241,6 +263,16 @@ export default function DriverShiftScreen() {
           >
             <Feather name="play" size={16} color="#fff" />
             <Text style={styles.bannerBtnText}>Start Shift · ابدأ الشيفت</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => handleCancelRequest(approvedRequest.id)}
+            disabled={cancelling}
+            style={({ pressed }) => [styles.changeRouteBtn, { opacity: pressed || cancelling ? 0.6 : 1 }]}
+          >
+            <Feather name="refresh-cw" size={14} color="#2e7d32" />
+            <Text style={[styles.changeRouteBtnText, { color: "#2e7d32" }]}>
+              {cancelling ? "Cancelling..." : "Choose Different Route / New Shift · اختر مسارًا مختلفًا"}
+            </Text>
           </Pressable>
         </View>
       )}
@@ -536,6 +568,19 @@ const styles = StyleSheet.create({
   bannerIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   bannerTitle: { fontSize: 16, fontWeight: "800", marginBottom: 4 },
   bannerSub: { fontSize: 13, fontWeight: "500", lineHeight: 18 },
+  changeRouteBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.12)",
+    marginTop: 4,
+  },
+  changeRouteBtnText: { fontSize: 13, fontWeight: "600" },
   bannerBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
     gap: 10, paddingVertical: 14, borderRadius: 14,

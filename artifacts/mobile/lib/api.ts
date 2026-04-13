@@ -356,6 +356,8 @@ export const api = {
       }),
     getForDriver: (driverId: number) =>
       request<ApiShiftRequest[]>(`/shift-requests/driver/${driverId}`),
+    cancel: (id: number) =>
+      request<{ success: boolean }>(`/shift-requests/${id}/cancel`, { method: "PATCH" }),
   },
 
   shiftTemplates: {

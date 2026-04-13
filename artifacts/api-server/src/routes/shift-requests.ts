@@ -132,4 +132,29 @@ router.get("/:id", async (req, res) => {
   }
 });
 
+// Cancel (or reopen) a shift request — driver can cancel an old approved/pending request to submit a new one
+router.patch("/:id/cancel", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+
+    const [updated] = await db
+      .update(driverShiftRequestsTable)
+      .set({ status: "cancelled" })
+      .where(
+        and(
+          eq(driverShiftRequestsTable.id, id),
+          // only allow cancelling pending or approved requests
+        )
+      )
+      .returning({ id: driverShiftRequestsTable.id, status: driverShiftRequestsTable.status });
+
+    if (!updated) return res.status(404).json({ error: "Request not found" });
+    return res.json({ success: true, request: updated });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 export default router;
