@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
+import { api, type ApiTrip } from "@/lib/api";
 
 const SHIFT_LABELS: Record<string, string> = {
   morning: "Morning · 06:00 AM – 02:00 PM",
@@ -20,14 +21,49 @@ const SHIFT_LABELS: Record<string, string> = {
   night: "Night · 10:00 PM – 06:00 AM",
 };
 
+function fmtTime(t: string) {
+  const [h, m] = t.split(":").map(Number);
+  const suffix = h >= 12 ? "PM" : "AM";
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${suffix}`;
+}
+
+function fmtDate(d: string | null | undefined) {
+  if (!d) return "";
+  const dt = new Date(d + "T00:00:00");
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  if (dt.toDateString() === today.toDateString()) return "Today";
+  if (dt.toDateString() === tomorrow.toDateString()) return "Tomorrow";
+  return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
 export default function DriverHomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { driver, isOnShift, activeTrip, shiftEndedExternally, clearEndedShift } = useDriver();
+  const [upcomingTrips, setUpcomingTrips] = useState<ApiTrip[]>([]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 : insets.bottom + 84;
   const tripActive = activeTrip?.startedAt != null;
+
+  useEffect(() => {
+    if (!driver?.dbId) return;
+    api.trips.getDriverTrips(driver.dbId)
+      .then(trips => {
+        const today = new Date().toISOString().slice(0, 10);
+        setUpcomingTrips(
+          trips
+            .filter(t =>
+              !["completed", "cancelled", "arrived"].includes(t.status) &&
+              (!t.departureDate || t.departureDate >= today)
+            )
+            .slice(0, 5)
+        );
+      })
+      .catch(() => {});
+  }, [driver?.dbId, isOnShift]);
 
   return (
     <ScrollView
@@ -201,6 +237,59 @@ export default function DriverHomeScreen() {
             </Pressable>
           ))}
         </View>
+
+        {/* Upcoming Trips */}
+        {upcomingTrips.length > 0 && (
+          <>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Upcoming Trips</Text>
+            {upcomingTrips.map(t => {
+              const dateLabel = fmtDate(t.departureDate);
+              const isConfirmed = t.status === "confirmed";
+              return (
+                <View
+                  key={t.id}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 14,
+                    backgroundColor: colors.surfaceContainerLowest,
+                    borderRadius: 16,
+                    padding: 14,
+                    marginBottom: 8,
+                  }}
+                >
+                  <View style={{
+                    width: 42, height: 42, borderRadius: 12,
+                    backgroundColor: isConfirmed ? "#dcfce7" : "#dbeafe",
+                    alignItems: "center", justifyContent: "center",
+                  }}>
+                    <Feather
+                      name={isConfirmed ? "check-circle" : "clock"}
+                      size={20}
+                      color={isConfirmed ? "#16a34a" : "#1d4ed8"}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: "800", color: colors.foreground }}>
+                      {t.routeName ?? `${t.fromCity} → ${t.toCity}`}
+                    </Text>
+                    <Text style={{ fontSize: 12, color: colors.mutedForeground, marginTop: 2 }}>
+                      {dateLabel ? `${dateLabel} · ` : ""}{fmtTime(t.departureTime)}
+                    </Text>
+                  </View>
+                  <View style={{
+                    backgroundColor: isConfirmed ? "#dcfce7" : "#dbeafe",
+                    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8,
+                  }}>
+                    <Text style={{ fontSize: 11, fontWeight: "700", color: isConfirmed ? "#166534" : "#1d4ed8" }}>
+                      {isConfirmed ? "Confirmed" : t.status === "in_progress" ? "In Progress" : "Scheduled"}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </>
+        )}
       </View>
     </ScrollView>
   );

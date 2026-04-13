@@ -31,14 +31,16 @@ interface Trip {
 interface Route { id: number; name: string; fromCity: string; toCity: string; durationMinutes: number; loadingMinutes: number; }
 
 const STATUS_CONFIG: Record<string, { badge: string; label: string }> = {
-  scheduled: { badge: "badge-blue", label: "Scheduled" },
-  active: { badge: "badge-warning", label: "Active" },
-  arrived: { badge: "badge-purple", label: "Arrived" },
-  completed: { badge: "badge-success", label: "Completed" },
-  cancelled: { badge: "badge-danger", label: "Cancelled" },
+  scheduled:   { badge: "badge-blue",    label: "Scheduled" },
+  confirmed:   { badge: "badge-green",   label: "Confirmed" },
+  in_progress: { badge: "badge-warning", label: "In Progress" },
+  active:      { badge: "badge-warning", label: "Active" },
+  arrived:     { badge: "badge-purple",  label: "Arrived" },
+  completed:   { badge: "badge-success", label: "Completed" },
+  cancelled:   { badge: "badge-danger",  label: "Cancelled" },
 };
 
-const ALL_STATUSES = ["scheduled", "active", "arrived", "completed", "cancelled"];
+const ALL_STATUSES = ["scheduled", "confirmed", "in_progress", "active", "arrived", "completed", "cancelled"];
 const ALL_SHIFTS = ["morning", "afternoon", "night"];
 const ALL_DIRECTIONS = ["forward", "return"];
 
@@ -262,7 +264,7 @@ export default function TripManagement() {
         <div style={{ display: "flex", gap: 4 }}>
           {["all", ...ALL_STATUSES].map(f => (
             <button key={f} onClick={() => setFilterStatus(f)} style={{ padding: "6px 12px", borderRadius: 8, border: "1.5px solid", fontSize: 12, fontWeight: 600, cursor: "pointer", background: filterStatus === f ? "#1e40af" : "transparent", color: filterStatus === f ? "#fff" : "#1e40af", borderColor: "#1e40af" }}>
-              {f === "all" ? "All Status" : f.charAt(0).toUpperCase() + f.slice(1)}
+              {f === "all" ? "All Status" : (STATUS_CONFIG[f]?.label ?? f)}
             </button>
           ))}
         </div>
@@ -362,7 +364,7 @@ export default function TripManagement() {
                           onChange={e => handleStatusChange(trip.id, e.target.value)}
                           style={{ padding: "3px 6px", borderRadius: 6, border: "1px solid var(--border)", fontSize: 11, cursor: "pointer" }}
                         >
-                          {ALL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                          {ALL_STATUSES.map(s => <option key={s} value={s}>{STATUS_CONFIG[s]?.label ?? s}</option>)}
                         </select>
                         <button
                           onClick={() => handleDelete(trip.id)}

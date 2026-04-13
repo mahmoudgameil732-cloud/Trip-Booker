@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Modal,
   Platform,
   Pressable,
@@ -43,13 +44,14 @@ function fmtPaymentIcon(method: string | null) {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  scheduled: { label: "Scheduled", color: "#1d4ed8", bg: "#dbeafe" },
-  active:    { label: "Active",    color: "#166534", bg: "#dcfce7" },
-  arrived:   { label: "Arrived",   color: "#92400e", bg: "#fef3c7" },
-  completed: { label: "Completed", color: "#64748b", bg: "#f1f5f9" },
-  cancelled: { label: "Cancelled", color: "#dc2626", bg: "#fee2e2" },
-  boarding:  { label: "Boarding",  color: "#7c3aed", bg: "#ede9fe" },
-  departed:  { label: "Departed",  color: "#0369a1", bg: "#e0f2fe" },
+  scheduled:   { label: "Scheduled",   color: "#1d4ed8", bg: "#dbeafe" },
+  confirmed:   { label: "Confirmed",   color: "#166534", bg: "#dcfce7" },
+  in_progress: { label: "In Progress", color: "#92400e", bg: "#fef3c7" },
+  active:      { label: "Active",      color: "#166534", bg: "#dcfce7" },
+  arrived:     { label: "Arrived",     color: "#92400e", bg: "#fef3c7" },
+  completed:   { label: "Completed",   color: "#64748b", bg: "#f1f5f9" },
+  cancelled:   { label: "Cancelled",   color: "#dc2626", bg: "#fee2e2" },
+  boarding:    { label: "Boarding",    color: "#7c3aed", bg: "#ede9fe" },
 };
 
 function StatusPill({ status }: { status: string }) {
@@ -64,7 +66,8 @@ function StatusPill({ status }: { status: string }) {
 export default function DriverTripsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { driver, activeTrip } = useDriver();
+  const { driver, activeTrip, confirmTripReadiness } = useDriver();
+  const [confirmingTripId, setConfirmingTripId] = useState<number | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 : insets.bottom + 84;
@@ -112,8 +115,17 @@ export default function DriverTripsScreen() {
   const bookedSeats = currentTrip?.bookedSeats ?? activeTrip?.bookedSeats ?? 0;
   const takenNums = new Set<number>((currentTrip as any)?.takenSeatNums ?? []);
 
-  const upcomingTrips = allTrips.filter(t => t.status === "scheduled");
-  const completedTrips = allTrips.filter(t => t.status === "completed" || t.status === "arrived");
+  const upcomingTrips = allTrips
+    .filter(t => t.status === "scheduled" || t.status === "confirmed")
+    .sort((a, b) => {
+      const da = (a as any).departureDate ?? "9999";
+      const db_ = (b as any).departureDate ?? "9999";
+      if (da !== db_) return da.localeCompare(db_);
+      return a.departureTime.localeCompare(b.departureTime);
+    });
+  const completedTrips = allTrips.filter(t =>
+    t.status === "completed" || t.status === "arrived" || t.status === "in_progress"
+  );
 
   const tabs: { key: Tab; label: string; icon: string; count?: number }[] = [
     { key: "current", label: "Current", icon: "activity", count: activeTrip ? 1 : 0 },
@@ -348,7 +360,83 @@ export default function DriverTripsScreen() {
                 </Text>
               </View>
             ) : (
-              upcomingTrips.map(t => <TripCard key={t.id} trip={t} colors={colors} onPress={() => router.push({ pathname: "/driver/trip-report", params: { tripId: String(t.id) } })} />)
+              upcomingTrips.map(t => (
+                <View key={t.id} style={{ backgroundColor: colors.surfaceContainerLowest, borderRadius: 18, marginBottom: 10, overflow: "hidden" }}>
+                  <Pressable
+                    onPress={() => router.push({ pathname: "/driver/trip-report", params: { tripId: String(t.id) } })}
+                    style={{ padding: 16 }}
+                  >
+                    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+                      <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: t.status === "confirmed" ? "#dcfce7" : "#dbeafe", alignItems: "center", justifyContent: "center" }}>
+                        <Feather name={t.status === "confirmed" ? "check-circle" : "clock"} size={20} color={t.status === "confirmed" ? "#16a34a" : "#1d4ed8"} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, fontWeight: "800", color: colors.foreground }}>{t.routeName}</Text>
+                        <Text style={{ fontSize: 13, color: colors.mutedForeground, marginTop: 2 }}>
+                          {t.fromCity} → {t.toCity}
+                        </Text>
+                        <Text style={{ fontSize: 13, fontWeight: "700", color: colors.foreground, marginTop: 4 }}>
+                          {(() => {
+                            const [h, m] = t.departureTime.split(":").map(Number);
+                            const suffix = h >= 12 ? "PM" : "AM";
+                            const hour = h % 12 || 12;
+                            return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
+                          })()}
+                          {(t as any).departureDate ? ` · ${(t as any).departureDate}` : ""}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: colors.mutedForeground, marginTop: 2 }}>
+                          {t.bookedSeats}/{t.totalSeats} seats booked
+                        </Text>
+                      </View>
+                      <StatusPill status={t.status} />
+                    </View>
+                  </Pressable>
+                  {/* Confirm Readiness — only for scheduled trips */}
+                  {t.status === "scheduled" && (
+                    <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
+                      <Pressable
+                        onPress={async () => {
+                          setConfirmingTripId(t.id);
+                          try {
+                            await confirmTripReadiness(t.id);
+                            await fetchAllTrips();
+                            Alert.alert("✓ Confirmed", "Riders have been notified that you are ready for departure.");
+                          } catch {
+                            Alert.alert("Error", "Could not confirm readiness. Please try again.");
+                          } finally {
+                            setConfirmingTripId(null);
+                          }
+                        }}
+                        disabled={confirmingTripId === t.id}
+                        style={({ pressed }) => [{
+                          backgroundColor: confirmingTripId === t.id ? "#86efac" : "#16a34a",
+                          borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16,
+                          flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const,
+                          gap: 8, opacity: pressed ? 0.85 : 1,
+                        }]}
+                      >
+                        {confirmingTripId === t.id
+                          ? <ActivityIndicator size="small" color="#fff" />
+                          : <Feather name="check-circle" size={16} color="#fff" />
+                        }
+                        <Text style={{ color: "#fff", fontSize: 14, fontWeight: "700" }}>
+                          {confirmingTripId === t.id ? "Confirming..." : "Confirm Readiness · أنا جاهز"}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  )}
+                  {t.status === "confirmed" && (
+                    <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+                      <View style={{ backgroundColor: "#f0fdf4", borderRadius: 10, padding: 10, flexDirection: "row", alignItems: "center", gap: 8 }}>
+                        <Feather name="bell" size={14} color="#16a34a" />
+                        <Text style={{ fontSize: 12, color: "#166534", fontWeight: "600", flex: 1 }}>
+                          Riders notified — they know you're ready · تم إخطار الركاب
+                        </Text>
+                      </View>
+                    </View>
+                  )}
+                </View>
+              ))
             )}
           </>
         )}

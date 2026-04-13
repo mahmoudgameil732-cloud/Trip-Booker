@@ -14,7 +14,7 @@ import { z } from "zod/v4";
 export const userRoleEnum = pgEnum("user_role", ["rider", "driver"]);
 export const vehicleTypeEnum = pgEnum("vehicle_type", ["microbus", "car"]);
 export const shiftEnum = pgEnum("shift_period", ["morning", "afternoon", "night"]);
-export const tripStatusEnum = pgEnum("trip_status", ["scheduled", "active", "arrived", "completed", "cancelled"]);
+export const tripStatusEnum = pgEnum("trip_status", ["scheduled", "confirmed", "in_progress", "active", "arrived", "completed", "cancelled"]);
 export const bookingStatusEnum = pgEnum("booking_status", ["pending", "confirmed", "cancelled", "completed", "boarded", "no_show"]);
 export const queueStatusEnum = pgEnum("queue_status", ["idle", "in_queue", "loading", "departed"]);
 export const notifTypeEnum = pgEnum("notif_type", ["queue", "booking", "payment", "system", "approval"]);
@@ -109,6 +109,7 @@ export const tripsTable = pgTable("trips", {
   vehicleLabel: text("vehicle_label"),
   direction: text("direction").default("forward"),
   status: tripStatusEnum("status").notNull().default("scheduled"),
+  driverConfirmedAt: timestamp("driver_confirmed_at"),
   totalSeats: integer("total_seats").notNull().default(14),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -131,6 +132,7 @@ export const bookingsTable = pgTable("bookings", {
 export const driverShiftsTable = pgTable("driver_shifts", {
   id: serial("id").primaryKey(),
   driverId: integer("driver_id").notNull().references(() => driversTable.id),
+  routeId: integer("route_id").references(() => routesTable.id),
   station: text("station").notNull(),
   shiftPeriod: text("shift_period").notNull().default("morning"),
   status: shiftStatusEnum("status").notNull().default("active"),

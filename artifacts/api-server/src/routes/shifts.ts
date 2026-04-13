@@ -13,7 +13,7 @@ function genBookingCode(): string {
 
 router.post("/", async (req, res) => {
   try {
-    const { driverId, station, shiftPeriod } = req.body;
+    const { driverId, station, shiftPeriod, routeId } = req.body;
     if (!driverId || !station) return res.status(400).json({ error: "driverId and station required" });
 
     // End any stale active shifts before creating a new one.
@@ -35,6 +35,7 @@ router.post("/", async (req, res) => {
       .insert(driverShiftsTable)
       .values({
         driverId,
+        routeId: routeId ?? null,
         station,
         shiftPeriod: shiftPeriod ?? "morning",
         status: "active",

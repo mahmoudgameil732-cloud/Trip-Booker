@@ -39,7 +39,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     api.trips.getStations().then(setStations).catch(() => {});
-    api.trips.getRoutes().then(setPopularRoutes).catch(() => {});
+    api.trips.getRoutes(true).then(setPopularRoutes).catch(() => {});
   }, []);
 
   const cities = [...new Set(stations.map(s => s.city))];

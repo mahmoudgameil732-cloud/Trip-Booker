@@ -106,11 +106,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               {group.items.map(item => {
                 const isActive = location === item.path || (item.path !== "/dashboard" && location.startsWith(item.path));
                 return (
-                  <Link key={item.path} href={item.path}>
-                    <a className={`sidebar-link${isActive ? " active" : ""}`} title={!sidebarOpen ? item.label : undefined}>
-                      <span className="material-symbols-outlined" style={{ fontSize: 20, flexShrink: 0 }}>{item.icon}</span>
-                      {sidebarOpen && <span>{item.label}</span>}
-                    </a>
+                  <Link
+                    key={item.path}
+                    href={item.path}
+                    className={`sidebar-link${isActive ? " active" : ""}`}
+                    title={!sidebarOpen ? item.label : undefined}
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: 20, flexShrink: 0 }}>{item.icon}</span>
+                    {sidebarOpen && <span>{item.label}</span>}
                   </Link>
                 );
               })}

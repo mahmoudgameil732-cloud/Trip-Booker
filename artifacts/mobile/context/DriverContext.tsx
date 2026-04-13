@@ -51,7 +51,8 @@ interface DriverContextType {
   signup: (data: Partial<DriverProfile> & { password: string }) => Promise<void>;
   hydrateFromAuth: (user: ApiUser, driverRecord: ApiDriver) => Promise<void>;
   logout: () => Promise<void>;
-  startShift: () => Promise<void>;
+  startShift: (routeId?: number) => Promise<void>;
+  confirmTripReadiness: (tripId: number) => Promise<void>;
   selectTripForDeparture: (trip: ApiTrip) => void;
   startTrip: () => Promise<void>;
   arriveAtDestination: () => Promise<void>;
@@ -250,13 +251,14 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
     setActiveShiftId(null);
   }, []);
 
-  const startShift = useCallback(async () => {
+  const startShift = useCallback(async (routeId?: number) => {
     if (!driver?.dbId) return;
     try {
       const { shift } = await api.shifts.create({
         driverId: driver.dbId,
         station: driver.station,
         shiftPeriod: driver.shift,
+        routeId,
       });
       setActiveShiftId(shift.id);
       activeShiftIdRef.current = shift.id;
@@ -266,6 +268,10 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
       throw err;
     }
   }, [driver]);
+
+  const confirmTripReadiness = useCallback(async (tripId: number) => {
+    await api.trips.confirmDriverReadiness(tripId);
+  }, []);
 
   const selectTripForDeparture = useCallback((trip: ApiTrip) => {
     const at = tripFromApiTrip(trip);
@@ -352,6 +358,7 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
         hydrateFromAuth,
         logout,
         startShift,
+        confirmTripReadiness,
         selectTripForDeparture,
         startTrip,
         arriveAtDestination,

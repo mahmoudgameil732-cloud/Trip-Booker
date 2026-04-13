@@ -25,11 +25,13 @@ interface Trip {
 }
 
 const STATUS_CONFIG: Record<string, { badge: string; label: string }> = {
-  scheduled: { badge: "badge-blue", label: "Scheduled" },
-  active: { badge: "badge-warning", label: "Active" },
-  arrived: { badge: "badge-purple", label: "Arrived" },
-  completed: { badge: "badge-success", label: "Completed" },
-  cancelled: { badge: "badge-danger", label: "Cancelled" },
+  scheduled:   { badge: "badge-blue",    label: "Scheduled" },
+  confirmed:   { badge: "badge-green",   label: "Confirmed" },
+  in_progress: { badge: "badge-warning", label: "In Progress" },
+  active:      { badge: "badge-warning", label: "Active" },
+  arrived:     { badge: "badge-purple",  label: "Arrived" },
+  completed:   { badge: "badge-success", label: "Completed" },
+  cancelled:   { badge: "badge-danger",  label: "Cancelled" },
 };
 
 function fmt(t: string | null | undefined) {
@@ -118,11 +120,9 @@ export default function TripSchedule() {
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>refresh</span>
             Refresh
           </button>
-          <Link href="/trips">
-            <a className="btn-primary" style={{ textDecoration: "none" }}>
-              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
-              Manage Trips
-            </a>
+          <Link href="/trips" className="btn-primary" style={{ textDecoration: "none" }}>
+            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>
+            Manage Trips
           </Link>
         </div>
       </div>
@@ -263,9 +263,7 @@ export default function TripSchedule() {
                     {undatedTrips.length} trip{undatedTrips.length !== 1 ? "s" : ""} without a scheduled date — add dates via Trip Management
                   </div>
                 </div>
-                <Link href="/trips" style={{ marginLeft: "auto" }}>
-                  <a className="btn-secondary" style={{ textDecoration: "none", fontSize: 12, padding: "5px 10px" }}>Manage</a>
-                </Link>
+                <Link href="/trips" className="btn-secondary" style={{ marginLeft: "auto", textDecoration: "none", fontSize: 12, padding: "5px 10px" }}>Manage</Link>
               </div>
               <div style={{ overflowX: "auto" }}>
                 <table className="data-table">

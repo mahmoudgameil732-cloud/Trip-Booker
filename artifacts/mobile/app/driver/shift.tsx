@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -57,6 +58,12 @@ export default function DriverShiftScreen() {
 
   const [forceNewRequest, setForceNewRequest] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+
+  // Route picker modal
+  const [showRoutePicker, setShowRoutePicker] = useState(false);
+  const [allRoutes, setAllRoutes] = useState<ApiRoute[]>([]);
+  const [routePickerLoading, setRoutePickerLoading] = useState(false);
+  const [startingShift, setStartingShift] = useState(false);
 
   const pendingRequest = shiftRequests.find(r => r.status === "pending");
   const approvedRequest = shiftRequests.find(r => r.status === "approved");
@@ -152,6 +159,40 @@ export default function DriverShiftScreen() {
     }
   }
 
+  async function openRoutePicker() {
+    setShowRoutePicker(true);
+    setRoutePickerLoading(true);
+    try {
+      const data = await api.trips.getAllRoutes();
+      setAllRoutes(data);
+    } catch {
+      Alert.alert("Error", "Could not load routes. Please try again.");
+      setShowRoutePicker(false);
+    } finally {
+      setRoutePickerLoading(false);
+    }
+  }
+
+  async function handleSelectRoute(route: ApiRoute) {
+    setShowRoutePicker(false);
+    setStartingShift(true);
+    try {
+      // Cancel any existing pending/approved request first
+      const activeReq = approvedRequest ?? pendingRequest;
+      if (activeReq) {
+        await api.shiftRequests.cancel(activeReq.id).catch(() => {});
+      }
+      // Create new shift directly for the chosen route
+      await startShift(route.id);
+      router.replace("/driver");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to start shift";
+      Alert.alert("Error", msg);
+    } finally {
+      setStartingShift(false);
+    }
+  }
+
   function fmt12(t: string) {
     if (!t) return t;
     const [h, m] = t.split(":").map(Number);
@@ -169,8 +210,9 @@ export default function DriverShiftScreen() {
   }
 
   return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ paddingTop: topPad + 16, paddingBottom: bottomPad + 40, paddingHorizontal: 20 }}
       showsVerticalScrollIndicator={false}
     >
@@ -231,13 +273,12 @@ export default function DriverShiftScreen() {
             </View>
           </View>
           <Pressable
-            onPress={() => handleCancelRequest(pendingRequest.id)}
-            disabled={cancelling}
-            style={({ pressed }) => [styles.changeRouteBtn, { opacity: pressed || cancelling ? 0.6 : 1 }]}
+            onPress={openRoutePicker}
+            style={({ pressed }) => [styles.changeRouteBtn, { opacity: pressed ? 0.6 : 1 }]}
           >
             <Feather name="refresh-cw" size={14} color="#92400e" />
             <Text style={[styles.changeRouteBtnText, { color: "#92400e" }]}>
-              {cancelling ? "Cancelling..." : "Cancel & Choose Different Route · اختر مسارًا مختلفًا"}
+              Choose Different Route / New Shift · اختر مسارًا مختلفًا
             </Text>
           </Pressable>
         </View>
@@ -268,13 +309,12 @@ export default function DriverShiftScreen() {
             <Text style={styles.bannerBtnText}>Start Shift · ابدأ الشيفت</Text>
           </Pressable>
           <Pressable
-            onPress={() => handleCancelRequest(approvedRequest.id)}
-            disabled={cancelling}
-            style={({ pressed }) => [styles.changeRouteBtn, { opacity: pressed || cancelling ? 0.6 : 1 }]}
+            onPress={openRoutePicker}
+            style={({ pressed }) => [styles.changeRouteBtn, { opacity: pressed ? 0.6 : 1 }]}
           >
             <Feather name="refresh-cw" size={14} color="#2e7d32" />
             <Text style={[styles.changeRouteBtnText, { color: "#2e7d32" }]}>
-              {cancelling ? "Cancelling..." : "Choose Different Route / New Shift · اختر مسارًا مختلفًا"}
+              Choose Different Route / New Shift · اختر مسارًا مختلفًا
             </Text>
           </Pressable>
         </View>
@@ -556,6 +596,110 @@ export default function DriverShiftScreen() {
         </>
       )}
     </ScrollView>
+
+    {/* Starting shift overlay - absolute positioned inside the wrapping View */}
+
+    {startingShift && (
+      <View style={{
+        position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
+        backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center",
+      }}>
+        <View style={{ backgroundColor: "#fff", borderRadius: 20, padding: 32, alignItems: "center", gap: 16 }}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={{ fontSize: 16, fontWeight: "700", color: colors.primary }}>Starting your shift...</Text>
+          <Text style={{ fontSize: 13, color: colors.mutedForeground }}>جارٍ بدء الشيفت</Text>
+        </View>
+      </View>
+    )}
+
+    {/* Route Picker Modal */}
+    <Modal
+      visible={showRoutePicker}
+      animationType="slide"
+      transparent
+      onRequestClose={() => setShowRoutePicker(false)}
+    >
+      <Pressable
+        style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }}
+        onPress={() => setShowRoutePicker(false)}
+      />
+      <View style={{
+        position: "absolute", bottom: 0, left: 0, right: 0,
+        backgroundColor: colors.background,
+        borderTopLeftRadius: 28, borderTopRightRadius: 28,
+        paddingBottom: insets.bottom + 24,
+        maxHeight: "80%",
+      }}>
+        {/* Handle */}
+        <View style={{ alignItems: "center", paddingTop: 12, paddingBottom: 8 }}>
+          <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border }} />
+        </View>
+
+        {/* Header */}
+        <View style={{ paddingHorizontal: 24, paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: "#e8f0fe", alignItems: "center", justifyContent: "center" }}>
+            <Feather name="map" size={20} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 18, fontWeight: "800", color: colors.foreground }}>
+              Choose a Route
+            </Text>
+            <Text style={{ fontSize: 13, color: colors.mutedForeground }}>
+              اختر المسار — Your new shift will start immediately
+            </Text>
+          </View>
+          <Pressable onPress={() => setShowRoutePicker(false)} hitSlop={12}>
+            <Feather name="x" size={22} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
+
+        <View style={{ height: 1, backgroundColor: colors.border, marginHorizontal: 24, marginBottom: 12 }} />
+
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 10 }} showsVerticalScrollIndicator={false}>
+          {routePickerLoading ? (
+            <View style={{ padding: 40, alignItems: "center" }}>
+              <ActivityIndicator size="large" color={colors.primary} />
+              <Text style={{ marginTop: 12, color: colors.mutedForeground, fontSize: 14 }}>Loading routes...</Text>
+            </View>
+          ) : allRoutes.length === 0 ? (
+            <View style={{ padding: 40, alignItems: "center" }}>
+              <Feather name="alert-circle" size={36} color={colors.mutedForeground} />
+              <Text style={{ marginTop: 12, color: colors.mutedForeground, fontSize: 14, textAlign: "center" }}>
+                No routes available. Contact admin to add routes.
+              </Text>
+            </View>
+          ) : (
+            allRoutes.map(route => (
+              <Pressable
+                key={route.id}
+                onPress={() => handleSelectRoute(route)}
+                style={({ pressed }) => [{
+                  backgroundColor: pressed ? "#e8f0fe" : colors.surfaceContainerLowest,
+                  borderRadius: 16, padding: 16, borderWidth: 1.5,
+                  borderColor: pressed ? colors.primary : colors.border,
+                  flexDirection: "row", alignItems: "center", gap: 14,
+                }]}
+              >
+                <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: "#f0f4ff", alignItems: "center", justifyContent: "center" }}>
+                  <Feather name="navigation" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 15, fontWeight: "800", color: colors.foreground }}>{route.name}</Text>
+                  <Text style={{ fontSize: 13, color: colors.mutedForeground, marginTop: 2 }}>
+                    {route.fromCity} → {route.toCity}
+                  </Text>
+                  <Text style={{ fontSize: 12, color: colors.mutedForeground, marginTop: 1 }}>
+                    {route.durationMinutes} min · EGP {route.price}
+                  </Text>
+                </View>
+                <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+              </Pressable>
+            ))
+          )}
+        </ScrollView>
+      </View>
+    </Modal>
+    </View>
   );
 }
 

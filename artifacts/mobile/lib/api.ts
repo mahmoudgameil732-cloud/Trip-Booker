@@ -88,6 +88,7 @@ export interface ApiBookingRider {
 
 export interface ApiTrip {
   id: number;
+  departureDate?: string | null;
   departureTime: string;
   arrivalTime: string | null;
   shiftPeriod: string | null;
@@ -228,7 +229,11 @@ export const api = {
 
   trips: {
     getStations: () => request<ApiStation[]>("/trips/stations"),
-    getRoutes: () => request<ApiRoute[]>("/trips/routes"),
+    getRoutes: (activeShiftsOnly?: boolean) =>
+      request<ApiRoute[]>(`/trips/routes${activeShiftsOnly ? "?activeShiftsOnly=1" : ""}`),
+    getAllRoutes: () => request<ApiRoute[]>("/trips/routes"),
+    confirmDriverReadiness: (tripId: number) =>
+      request<{ trip: ApiTrip; notified: number }>(`/trips/${tripId}/driver-confirm`, { method: "PATCH" }),
     search: (from?: string, to?: string) => {
       const params = new URLSearchParams();
       if (from) params.set("from", from);
@@ -293,7 +298,7 @@ export const api = {
   },
 
   shifts: {
-    create: (data: { driverId: number; station: string; shiftPeriod: string }) =>
+    create: (data: { driverId: number; station: string; shiftPeriod: string; routeId?: number }) =>
       request<{ shift: ApiShift; restored: boolean }>("/shifts", {
         method: "POST",
         body: JSON.stringify(data),

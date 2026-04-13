@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, tripsTable, routesTable, stationsTable, driversTable, usersTable, bookingsTable, notificationsTable } from "@workspace/db";
-import { eq, and, ne, inArray } from "drizzle-orm";
+import { db, tripsTable, routesTable, stationsTable, driversTable, usersTable, bookingsTable, notificationsTable, driverShiftsTable } from "@workspace/db";
+import { eq, and, ne, inArray, isNotNull } from "drizzle-orm";
 
 const router = Router();
 
@@ -14,20 +14,42 @@ router.get("/stations", async (_req, res) => {
   }
 });
 
-router.get("/routes", async (_req, res) => {
+router.get("/routes", async (req, res) => {
   try {
+    const { activeShiftsOnly } = req.query as { activeShiftsOnly?: string };
+
+    const routeFields = {
+      id: routesTable.id,
+      name: routesTable.name,
+      fromCity: routesTable.fromCity,
+      toCity: routesTable.toCity,
+      price: routesTable.price,
+      durationMinutes: routesTable.durationMinutes,
+      loadingMinutes: routesTable.loadingMinutes,
+      fromStationId: routesTable.fromStationId,
+      toStationId: routesTable.toStationId,
+    };
+
+    if (activeShiftsOnly === "1" || activeShiftsOnly === "true") {
+      // Only return routes that have at least one active driver shift
+      const activeShiftRows = await db
+        .selectDistinct({ routeId: driverShiftsTable.routeId })
+        .from(driverShiftsTable)
+        .where(and(eq(driverShiftsTable.status, "active"), isNotNull(driverShiftsTable.routeId)));
+
+      const routeIds = activeShiftRows.map(r => r.routeId).filter(Boolean) as number[];
+      if (routeIds.length === 0) return res.json([]);
+
+      const routes = await db
+        .select(routeFields)
+        .from(routesTable)
+        .where(and(eq(routesTable.active, true), inArray(routesTable.id, routeIds)))
+        .orderBy(routesTable.fromCity, routesTable.toCity);
+      return res.json(routes);
+    }
+
     const routes = await db
-      .select({
-        id: routesTable.id,
-        name: routesTable.name,
-        fromCity: routesTable.fromCity,
-        toCity: routesTable.toCity,
-        price: routesTable.price,
-        durationMinutes: routesTable.durationMinutes,
-        loadingMinutes: routesTable.loadingMinutes,
-        fromStationId: routesTable.fromStationId,
-        toStationId: routesTable.toStationId,
-      })
+      .select(routeFields)
       .from(routesTable)
       .where(eq(routesTable.active, true))
       .orderBy(routesTable.fromCity, routesTable.toCity);
@@ -105,6 +127,7 @@ router.get("/driver/:driverId", async (req, res) => {
     const trips = await db
       .select({
         id: tripsTable.id,
+        departureDate: tripsTable.departureDate,
         departureTime: tripsTable.departureTime,
         arrivalTime: tripsTable.arrivalTime,
         shiftPeriod: tripsTable.shiftPeriod,
@@ -124,7 +147,7 @@ router.get("/driver/:driverId", async (req, res) => {
       .from(tripsTable)
       .leftJoin(routesTable, eq(tripsTable.routeId, routesTable.id))
       .where(and(eq(tripsTable.driverId, driverId), ne(tripsTable.status, "cancelled")))
-      .orderBy(tripsTable.departureTime);
+      .orderBy(tripsTable.departureDate, tripsTable.departureTime);
 
     const withBookings = await Promise.all(
       trips.map(async (trip) => {
@@ -232,9 +255,9 @@ router.patch("/:id/status", async (req, res) => {
     if (isNaN(tripId)) return res.status(400).json({ error: "Invalid trip id" });
 
     const { status } = req.body;
-    const allowed = ["active", "arrived", "completed", "cancelled"] as const;
+    const allowed = ["scheduled", "confirmed", "in_progress", "active", "arrived", "completed", "cancelled"] as const;
     if (!allowed.includes(status)) {
-      return res.status(400).json({ error: "status must be one of: active, arrived, completed, cancelled" });
+      return res.status(400).json({ error: `status must be one of: ${allowed.join(", ")}` });
     }
 
     const [trip] = await db
@@ -423,6 +446,52 @@ router.patch("/:id/bookings/:bookingId/status", async (req, res) => {
 
     if (!booking) return res.status(404).json({ error: "Booking not found" });
     return res.json({ booking });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// PATCH /trips/:id/driver-confirm — driver confirms readiness for a trip
+router.patch("/:id/driver-confirm", async (req, res) => {
+  try {
+    const tripId = parseInt(req.params.id);
+    if (isNaN(tripId)) return res.status(400).json({ error: "Invalid trip id" });
+
+    const [trip] = await db
+      .update(tripsTable)
+      .set({ driverConfirmedAt: new Date(), status: "confirmed" })
+      .where(eq(tripsTable.id, tripId))
+      .returning();
+
+    if (!trip) return res.status(404).json({ error: "Trip not found" });
+
+    const [route] = await db
+      .select({ name: routesTable.name, fromCity: routesTable.fromCity, toCity: routesTable.toCity })
+      .from(routesTable)
+      .where(eq(routesTable.id, trip.routeId))
+      .limit(1);
+
+    const bookings = await db
+      .select({ riderId: bookingsTable.riderId })
+      .from(bookingsTable)
+      .where(and(eq(bookingsTable.tripId, tripId), eq(bookingsTable.status, "confirmed")));
+
+    const routeName = route?.name ?? `${route?.fromCity} → ${route?.toCity}`;
+    await Promise.all(
+      bookings.map(b =>
+        db.insert(notificationsTable).values({
+          userId: b.riderId,
+          title: "Driver is Ready — Departure Soon",
+          titleAr: "السائق جاهز — الانطلاق قريبًا",
+          body: `Your driver has confirmed departure for ${routeName} at ${trip.departureTime}. Please be at the pickup point on time.`,
+          type: "system",
+          read: false,
+        })
+      )
+    );
+
+    return res.json({ trip, notified: bookings.length });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: "Internal server error" });
