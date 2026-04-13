@@ -128,6 +128,9 @@ export default function DriverShiftScreen() {
   async function handleStartApprovedShift() {
     if (!approvedRequest) return;
     updateShift(approvedRequest.shiftPeriod as ShiftPeriod);
+    // Cancel the approved request so it won't block future requests
+    api.shiftRequests.cancel(approvedRequest.id).catch(() => {});
+    // Create a brand new shift record (backend always inserts fresh)
     await joinQueue();
     router.replace("/driver");
   }

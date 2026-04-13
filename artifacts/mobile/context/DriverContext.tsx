@@ -296,6 +296,7 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
+      // POST /shifts always creates a brand-new record (never restores old)
       const { shift } = await api.shifts.create({
         driverId: driver.dbId,
         station: driver.station,

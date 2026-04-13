@@ -16,16 +16,21 @@ router.post("/", async (req, res) => {
     const { driverId, station, shiftPeriod } = req.body;
     if (!driverId || !station) return res.status(400).json({ error: "driverId and station required" });
 
-    const existing = await db
-      .select()
+    // End any stale active shifts before creating a new one.
+    // This guarantees every call to POST /shifts produces a brand-new record.
+    const staleShifts = await db
+      .select({ id: driverShiftsTable.id })
       .from(driverShiftsTable)
-      .where(and(eq(driverShiftsTable.driverId, driverId), eq(driverShiftsTable.status, "active")))
-      .limit(1);
+      .where(and(eq(driverShiftsTable.driverId, driverId), eq(driverShiftsTable.status, "active")));
 
-    if (existing.length > 0) {
-      return res.json({ shift: existing[0], restored: true });
+    if (staleShifts.length > 0) {
+      await db
+        .update(driverShiftsTable)
+        .set({ status: "completed", endedAt: new Date(), queueStatus: "idle", activeTripId: null })
+        .where(inArray(driverShiftsTable.id, staleShifts.map(s => s.id)));
     }
 
+    // Always insert a fresh shift record — never reuse an old one.
     const [shift] = await db
       .insert(driverShiftsTable)
       .values({
