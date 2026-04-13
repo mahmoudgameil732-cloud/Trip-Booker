@@ -124,13 +124,14 @@ export default function DriverShiftScreen() {
   async function handleStartApprovedShift() {
     if (!approvedRequest) return;
     updateShift(approvedRequest.shiftPeriod as ShiftPeriod);
-    const station = driver?.station ?? "";
     await joinQueue();
-    router.replace("/driver/queue");
+    // Queue disabled — go directly to trip schedule view
+    router.replace("/driver");
   }
 
   async function handleResumeShift() {
-    router.replace("/driver/queue");
+    // Queue disabled — go to driver home / trip schedule
+    router.replace("/driver");
   }
 
   function fmt12(t: string) {

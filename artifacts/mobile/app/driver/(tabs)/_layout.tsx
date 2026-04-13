@@ -49,8 +49,8 @@ export default function DriverTabLayout() {
       <Tabs.Screen
         name="queue"
         options={{
-          title: "Queue",
-          tabBarIcon: ({ color }) => <Feather name="list" size={22} color={color} />,
+          title: "Schedule",
+          tabBarIcon: ({ color }) => <Feather name="calendar" size={22} color={color} />,
         }}
       />
       <Tabs.Screen

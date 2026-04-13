@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useDriver } from "@/context/DriverContext";
+import { QUEUE_ENABLED, useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
 
 const SHIFT_LABELS: Record<string, string> = {
@@ -140,11 +140,13 @@ export default function DriverHomeScreen() {
             <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Station</Text>
           </View>
           <View style={[styles.statCard, { backgroundColor: colors.surfaceContainerLowest }]}>
-            <Feather name="list" size={22} color={colors.secondary} />
+            <Feather name="calendar" size={22} color={colors.secondary} />
             <Text style={[styles.statValue, { color: colors.foreground }]}>
-              {queue.status === "idle" ? "—" : `#${queue.position}`}
+              {QUEUE_ENABLED ? (queue.status === "idle" ? "—" : `#${queue.position}`) : "On"}
             </Text>
-            <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Queue</Text>
+            <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>
+              {QUEUE_ENABLED ? "Queue" : "Schedule"}
+            </Text>
           </View>
           <View style={[styles.statCard, { backgroundColor: colors.surfaceContainerLowest }]}>
             <Feather name="star" size={22} color="#f59e0b" />
@@ -183,7 +185,9 @@ export default function DriverHomeScreen() {
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Quick Actions</Text>
         <View style={styles.actionsGrid}>
           {[
-            { icon: "list" as const, label: "View Queue", sub: queue.status === "idle" ? "Not in queue" : `Position #${queue.position}`, route: "/driver/queue" as const },
+            QUEUE_ENABLED
+              ? { icon: "list" as const, label: "View Queue", sub: queue.status === "idle" ? "Not in queue" : `Position #${queue.position}`, route: "/driver/queue" as const }
+              : { icon: "calendar" as const, label: "My Schedule", sub: "View upcoming trips", route: "/driver/queue" as const },
             { icon: "navigation" as const, label: "Active Trip", sub: activeTrip ? activeTrip.route : "No active trip", route: "/driver/trip-active" as const },
             { icon: "dollar-sign" as const, label: "Earnings", sub: "Today's summary", route: "/driver/end-trip" as const },
             { icon: "user" as const, label: "My Profile", sub: "View & edit", route: "/driver/profile" as const },
