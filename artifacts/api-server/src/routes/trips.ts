@@ -245,6 +245,34 @@ router.patch("/:id/status", async (req, res) => {
 
     if (!trip) return res.status(404).json({ error: "Trip not found" });
 
+    if (status === "cancelled") {
+      const bookings = await db
+        .select({ riderId: bookingsTable.riderId, id: bookingsTable.id })
+        .from(bookingsTable)
+        .where(and(eq(bookingsTable.tripId, tripId), ne(bookingsTable.status, "cancelled")));
+
+      await db.update(bookingsTable).set({ status: "cancelled" }).where(eq(bookingsTable.tripId, tripId));
+
+      const [route] = await db
+        .select({ name: routesTable.name, fromCity: routesTable.fromCity, toCity: routesTable.toCity })
+        .from(routesTable)
+        .where(eq(routesTable.id, trip.routeId))
+        .limit(1);
+
+      await Promise.all(
+        bookings.map((b) =>
+          db.insert(notificationsTable).values({
+            userId: b.riderId,
+            title: "Trip Cancelled",
+            titleAr: "تم إلغاء الرحلة",
+            body: `Your trip on ${route?.name ?? `${route?.fromCity} → ${route?.toCity}`} at ${trip.departureTime} has been cancelled. Please book an alternative.`,
+            type: "system",
+            read: false,
+          })
+        )
+      );
+    }
+
     if (status === "arrived") {
       const bookings = await db
         .select({ riderId: bookingsTable.riderId })

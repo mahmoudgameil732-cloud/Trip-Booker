@@ -102,6 +102,7 @@ export const tripsTable = pgTable("trips", {
   driverId: integer("driver_id").references(() => driversTable.id),
   shiftRequestId: integer("shift_request_id").references(() => driverShiftRequestsTable.id),
   shiftTemplateId: integer("shift_template_id").references(() => shiftTemplatesTable.id),
+  departureDate: text("departure_date"),
   departureTime: text("departure_time").notNull(),
   arrivalTime: text("arrival_time"),
   shiftPeriod: text("shift_period"),

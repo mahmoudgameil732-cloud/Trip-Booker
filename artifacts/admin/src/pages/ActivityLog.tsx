@@ -4,7 +4,7 @@ const ACTIVITIES = [
   { id: 3, action: "Trip started", detail: "Route Cairo → Tanta Trip #45 is now active", time: "12 min ago", icon: "trip_origin", color: "#fef9c3", iconColor: "#a16207" },
   { id: 4, action: "Driver registered", detail: "New driver Mohamed Ali registered", time: "20 min ago", icon: "person_add", color: "#ede9fe", iconColor: "#7c3aed" },
   { id: 5, action: "Booking cancelled", detail: "Booking #88 cancelled by rider", time: "35 min ago", icon: "cancel", color: "#fee2e2", iconColor: "#dc2626" },
-  { id: 6, action: "Queue updated", detail: "Driver joined queue at Ramses Station (pos 3)", time: "45 min ago", icon: "queue", color: "#dbeafe", iconColor: "#1d4ed8" },
+  { id: 6, action: "Shift started", detail: "Driver started shift at Ramses Station", time: "45 min ago", icon: "directions_bus", color: "#dbeafe", iconColor: "#1d4ed8" },
   { id: 7, action: "Trip completed", detail: "Route Cairo → Tanta Trip #42 completed", time: "1 hour ago", icon: "check_circle", color: "#dcfce7", iconColor: "#15803d" },
   { id: 8, action: "Rider registered", detail: "New rider Sarah Ahmed signed up", time: "2 hours ago", icon: "person_add", color: "#ede9fe", iconColor: "#7c3aed" },
   { id: 9, action: "New booking", detail: "Rider booked Tanta → Cairo (1 seat)", time: "2.5 hours ago", icon: "book_online", color: "#dbeafe", iconColor: "#1d4ed8" },

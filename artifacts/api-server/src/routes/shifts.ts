@@ -38,8 +38,8 @@ router.post("/", async (req, res) => {
         station,
         shiftPeriod: shiftPeriod ?? "morning",
         status: "active",
-        queueStatus: "in_queue",
-        queuePosition: 1,
+        queueStatus: "idle",
+        queuePosition: 0,
       })
       .returning();
 

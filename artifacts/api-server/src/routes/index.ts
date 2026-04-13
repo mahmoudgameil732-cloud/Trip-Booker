@@ -3,7 +3,7 @@ import healthRouter from "./health";
 import authRouter from "./auth";
 import tripsRouter from "./trips";
 import bookingsRouter from "./bookings";
-import queueRouter from "./queue";
+// queue router kept in codebase but no longer mounted
 import shiftsRouter from "./shifts";
 import shiftRequestsRouter from "./shift-requests";
 import shiftTemplatesRouter from "./shift-templates";
@@ -17,7 +17,7 @@ router.use(healthRouter);
 router.use("/auth", authRouter);
 router.use("/trips", tripsRouter);
 router.use("/bookings", bookingsRouter);
-router.use("/queue", queueRouter);
+// queue route removed — system now uses schedule-based trips
 router.use("/shifts", shiftsRouter);
 router.use("/shift-requests", shiftRequestsRouter);
 router.use("/admin/shift-templates", shiftTemplatesRouter);

@@ -316,21 +316,6 @@ export const api = {
       }),
   },
 
-  queue: {
-    join: (driverId: number, station: string) =>
-      request<{ queue: unknown; totalDrivers: number }>("/queue/join", {
-        method: "POST",
-        body: JSON.stringify({ driverId, station }),
-      }),
-    updateStatus: (driverId: number, status: string) =>
-      request<{ queue: unknown }>(`/queue/${driverId}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ status }),
-      }),
-    leave: (driverId: number) =>
-      request<{ message: string }>(`/queue/${driverId}`, { method: "DELETE" }),
-  },
-
   notifications: {
     getAll: (userId: number) => request<unknown[]>(`/notifications/${userId}`),
     markRead: (id: number) =>

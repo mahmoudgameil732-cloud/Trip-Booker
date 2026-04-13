@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { QUEUE_ENABLED, useDriver } from "@/context/DriverContext";
+import { useDriver } from "@/context/DriverContext";
 import { useColors } from "@/hooks/useColors";
 import { api, type ApiTrip } from "@/lib/api";
 
@@ -130,16 +130,6 @@ export default function DriverScheduleScreen() {
           <Feather name="refresh-cw" size={18} color={colors.primary} />
         </Pressable>
       </View>
-
-      {/* Queue Disabled Notice */}
-      {!QUEUE_ENABLED && (
-        <View style={[styles.noticeBanner, { backgroundColor: "#e8f0fe", borderColor: "#93c5fd" }]}>
-          <Feather name="info" size={15} color={colors.primary} />
-          <Text style={[styles.noticeText, { color: colors.primary }]}>
-            Schedule mode active — trips are assigned directly without queue
-          </Text>
-        </View>
-      )}
 
       {/* Active Trip Card */}
       {currentTrip ? (

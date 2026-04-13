@@ -29,7 +29,7 @@ const navGroups = [
       { icon: "table_chart", label: "Shift Templates", path: "/shift-templates" },
       { icon: "assignment", label: "Shift Requests", path: "/shift-requests" },
       { icon: "directions_bus", label: "Driver Shifts", path: "/driver-shifts" },
-      { icon: "queue", label: "Queue Monitoring", path: "/queue" },
+      { icon: "calendar_month", label: "Trip Schedule", path: "/schedule" },
       { icon: "trip_origin", label: "Trip Management", path: "/trips" },
       { icon: "my_location", label: "Live Monitoring", path: "/live" },
       { icon: "commit", label: "Intermediate Stations", path: "/intermediate" },

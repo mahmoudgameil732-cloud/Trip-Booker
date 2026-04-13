@@ -12,7 +12,7 @@ interface Stats {
   totalRoutes: number;
   pendingDrivers: number;
   approvedDrivers: number;
-  activeQueue: number;
+  activeTrips: number;
   totalRevenue: number;
 }
 
@@ -34,7 +34,7 @@ export default function Dashboard() {
     { label: "Total Riders", value: stats?.totalRiders ?? 0, icon: "people", color: "#dbeafe", iconColor: "#1d4ed8", link: "/riders" },
     { label: "Total Drivers", value: stats?.totalDrivers ?? 0, icon: "directions_car", color: "#dcfce7", iconColor: "#15803d", link: "/drivers" },
     { label: "Pending Approvals", value: stats?.pendingDrivers ?? 0, icon: "how_to_reg", color: "#fef9c3", iconColor: "#a16207", link: "/drivers/approval" },
-    { label: "Active Queue", value: stats?.activeQueue ?? 0, icon: "queue", color: "#ede9fe", iconColor: "#7c3aed", link: "/queue" },
+    { label: "Active Trips", value: stats?.activeTrips ?? 0, icon: "calendar_month", color: "#ede9fe", iconColor: "#7c3aed", link: "/schedule" },
     { label: "Total Trips", value: stats?.totalTrips ?? 0, icon: "trip_origin", color: "#fce7f3", iconColor: "#be185d", link: "/trips" },
     { label: "Total Bookings", value: stats?.totalBookings ?? 0, icon: "book_online", color: "#ccfbf1", iconColor: "#0f766e", link: "/bookings" },
     { label: "Routes", value: stats?.totalRoutes ?? 0, icon: "alt_route", color: "#fee2e2", iconColor: "#dc2626", link: "/routes" },
@@ -97,7 +97,7 @@ export default function Dashboard() {
             {[
               { label: "Review Driver Approvals", icon: "how_to_reg", href: "/drivers/approval", color: "#fef9c3" },
               { label: "Monitor Live Trips", icon: "my_location", href: "/live", color: "#dbeafe" },
-              { label: "View Queue Status", icon: "queue", href: "/queue", color: "#ede9fe" },
+              { label: "View Trip Schedule", icon: "calendar_month", href: "/schedule", color: "#ede9fe" },
               { label: "Manage Bookings", icon: "book_online", href: "/bookings", color: "#ccfbf1" },
             ].map(action => (
               <Link key={action.href} href={action.href}>

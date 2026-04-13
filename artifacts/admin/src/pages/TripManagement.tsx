@@ -3,6 +3,7 @@ import { api } from "@/lib/api";
 
 interface Trip {
   id: number;
+  departureDate: string | null;
   departureTime: string;
   arrivalTime: string | null;
   shiftPeriod: string | null;
@@ -49,7 +50,7 @@ function fmt(t: string | null | undefined) {
   return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
-const EMPTY_FORM = { routeId: "", departureTime: "", shiftPeriod: "morning", vehicleLabel: "", direction: "forward", totalSeats: "14" };
+const EMPTY_FORM = { routeId: "", departureDate: "", departureTime: "", shiftPeriod: "morning", vehicleLabel: "", direction: "forward", totalSeats: "14" };
 
 export default function TripManagement() {
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -109,6 +110,7 @@ export default function TripManagement() {
     try {
       await api.createTrip({
         routeId: parseInt(form.routeId),
+        departureDate: form.departureDate || undefined,
         departureTime: form.departureTime,
         shiftPeriod: form.shiftPeriod,
         vehicleLabel: form.vehicleLabel || undefined,
@@ -179,6 +181,10 @@ export default function TripManagement() {
                 <option value="">-- Select Route --</option>
                 {routes.map(r => <option key={r.id} value={r.id}>{r.name} ({r.fromCity} → {r.toCity})</option>)}
               </select>
+            </div>
+            <div>
+              <label className="field-label">Departure Date</label>
+              <input className="form-input" type="date" value={form.departureDate} onChange={e => setForm(f => ({ ...f, departureDate: e.target.value }))} />
             </div>
             <div>
               <label className="field-label">Departure Time *</label>
@@ -316,7 +322,14 @@ export default function TripManagement() {
                       )}
                     </td>
                     <td><span className="badge badge-blue" style={{ textTransform: "capitalize" }}>{trip.shiftPeriod ?? "—"}</span></td>
-                    <td style={{ fontWeight: 700 }}>{fmt(trip.departureTime)}</td>
+                    <td>
+                      {trip.departureDate && (
+                        <div style={{ fontSize: 11, color: "var(--muted-foreground)", marginBottom: 2 }}>
+                          {new Date(trip.departureDate + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+                        </div>
+                      )}
+                      <div style={{ fontWeight: 700 }}>{fmt(trip.departureTime)}</div>
+                    </td>
                     <td style={{ fontWeight: 700, color: "#059669" }}>{fmt(trip.arrivalTime)}</td>
                     <td>
                       <span className={`badge ${trip.direction === "return" ? "badge-purple" : "badge-blue"}`}>

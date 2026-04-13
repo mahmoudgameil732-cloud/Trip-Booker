@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, usersTable, driversTable, bookingsTable, tripsTable, routesTable, stationsTable, queueTable, notificationsTable, driverShiftRequestsTable, shiftTemplatesTable } from "@workspace/db";
-import { eq, count, and, desc, or, ilike } from "drizzle-orm";
+import { eq, count, and, desc, or, ilike, inArray } from "drizzle-orm";
 import { generateTripsFromTemplate, toMinutes, toHHMM } from "./shift-templates";
 
 const router = Router();
@@ -39,7 +39,7 @@ router.get("/stats", async (_req, res) => {
     const [totalRoutes] = await db.select({ count: count() }).from(routesTable);
     const [pendingDrivers] = await db.select({ count: count() }).from(driversTable).where(eq(driversTable.approved, false));
     const [approvedDrivers] = await db.select({ count: count() }).from(driversTable).where(eq(driversTable.approved, true));
-    const [activeQueue] = await db.select({ count: count() }).from(queueTable).where(eq(queueTable.status, "in_queue"));
+    const [activeTrips] = await db.select({ count: count() }).from(tripsTable).where(inArray(tripsTable.status, ["scheduled", "active"]));
 
     const bookingsWithPrice = await db.select({ totalPrice: bookingsTable.totalPrice }).from(bookingsTable).where(eq(bookingsTable.status, "confirmed"));
     const totalRevenue = bookingsWithPrice.reduce((s, b) => s + b.totalPrice, 0);
@@ -54,7 +54,7 @@ router.get("/stats", async (_req, res) => {
       totalRoutes: totalRoutes.count,
       pendingDrivers: pendingDrivers.count,
       approvedDrivers: approvedDrivers.count,
-      activeQueue: activeQueue.count,
+      activeTrips: activeTrips.count,
       totalRevenue,
     });
   } catch (err) {
@@ -207,6 +207,7 @@ router.get("/trips", async (_req, res) => {
     const trips = await db
       .select({
         id: tripsTable.id,
+        departureDate: tripsTable.departureDate,
         departureTime: tripsTable.departureTime,
         arrivalTime: tripsTable.arrivalTime,
         shiftPeriod: tripsTable.shiftPeriod,
@@ -252,7 +253,7 @@ router.get("/trips", async (_req, res) => {
 
 router.post("/trips", async (req, res) => {
   try {
-    const { routeId, departureTime, shiftPeriod, vehicleLabel, direction, totalSeats } = req.body;
+    const { routeId, departureDate, departureTime, shiftPeriod, vehicleLabel, direction, totalSeats } = req.body;
     if (!routeId || !departureTime) {
       return res.status(400).json({ error: "routeId and departureTime are required" });
     }
@@ -263,6 +264,7 @@ router.post("/trips", async (req, res) => {
     const arrivalTime = calcArrivalTime(departureTime, route.durationMinutes, route.loadingMinutes);
     const [trip] = await db.insert(tripsTable).values({
       routeId: parseInt(routeId),
+      departureDate: departureDate ?? null,
       departureTime,
       arrivalTime,
       shiftPeriod: shiftPeriod ?? "morning",

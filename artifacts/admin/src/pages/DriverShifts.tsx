@@ -7,8 +7,6 @@ interface ActiveShift {
   station: string;
   shiftPeriod: string;
   status: string;
-  queueStatus: string;
-  queuePosition: number;
   startedAt: string;
   endedAt: string | null;
   activeTripId: number | null;
@@ -19,12 +17,6 @@ interface ActiveShift {
 }
 
 const initials = (name: string) => (name ?? "??").split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
-
-const QUEUE_BADGE: Record<string, { label: string; color: string; bg: string }> = {
-  in_queue: { label: "In Queue", color: "#a16207", bg: "#fef3c7" },
-  in_trip: { label: "In Trip", color: "#1d4ed8", bg: "#dbeafe" },
-  idle: { label: "Idle", color: "#64748b", bg: "#f1f5f9" },
-};
 
 export default function DriverShifts() {
   const [shifts, setShifts] = useState<ActiveShift[]>([]);
@@ -134,7 +126,7 @@ export default function DriverShifts() {
       {/* How it works */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginBottom: 24 }}>
         {[
-          { icon: "play_circle", label: "Driver starts shift", desc: "Driver joins queue. Their trips become visible to riders in search.", color: "#059669", bg: "#d1fae5" },
+          { icon: "play_circle", label: "Driver starts shift", desc: "Driver's assigned trips become visible to riders in search results.", color: "#059669", bg: "#d1fae5" },
           { icon: "stop_circle", label: "Admin ends shift", desc: "All driver's scheduled/active trips are cancelled and hidden from riders.", color: "#dc2626", bg: "#fee2e2" },
           { icon: "visibility_off", label: "Rider sees no trips", desc: "Cancelled trips are immediately removed from search results and booking.", color: "#64748b", bg: "#f1f5f9" },
         ].map(item => (
@@ -167,7 +159,6 @@ export default function DriverShifts() {
                 <th>Vehicle</th>
                 <th>Shift</th>
                 <th>Station</th>
-                <th>Queue Status</th>
                 <th>Duration</th>
                 <th>Active Trip</th>
                 <th>Actions</th>
@@ -175,7 +166,6 @@ export default function DriverShifts() {
             </thead>
             <tbody>
               {shifts.map(shift => {
-                const qb = QUEUE_BADGE[shift.queueStatus] ?? { label: shift.queueStatus, color: "#64748b", bg: "#f1f5f9" };
                 return (
                   <tr key={shift.id}>
                     <td>
@@ -197,9 +187,6 @@ export default function DriverShifts() {
                       <span className="badge badge-blue" style={{ textTransform: "capitalize" }}>{shift.shiftPeriod}</span>
                     </td>
                     <td style={{ fontSize: 13 }}>{shift.station || "—"}</td>
-                    <td>
-                      <span className="badge" style={{ background: qb.bg, color: qb.color }}>{qb.label}</span>
-                    </td>
                     <td style={{ fontSize: 13, fontWeight: 600 }}>{fmtDuration(shift.startedAt)}</td>
                     <td>
                       {shift.activeTripId ? (

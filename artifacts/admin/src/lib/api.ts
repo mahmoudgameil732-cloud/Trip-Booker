@@ -45,7 +45,7 @@ export const api = {
   // Trips
   getTrips: () => request("/admin/trips"),
   createTrip: (data: {
-    routeId: number; departureTime: string; shiftPeriod?: string;
+    routeId: number; departureDate?: string; departureTime: string; shiftPeriod?: string;
     vehicleLabel?: string; direction?: string; totalSeats?: number;
   }) => request("/admin/trips", { method: "POST", body: JSON.stringify(data) }),
   generateShift: (data: {
@@ -63,7 +63,6 @@ export const api = {
     request(`/admin/drivers/${id}/approve`, { method: "PATCH", body: JSON.stringify({ approved }) }),
   getRiders: () => request("/admin/riders"),
   getBookings: () => request("/admin/bookings"),
-  getQueue: () => request("/admin/queue"),
 
   // Shift Requests
   getShiftRequests: () => request("/admin/shift-requests"),

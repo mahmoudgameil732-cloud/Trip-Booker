@@ -2,14 +2,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api, type ApiDriver, type ApiShift, type ApiTrip, type ApiUser } from "@/lib/api";
 
-// ─── Feature Flag ──────────────────────────────────────────────────────────────
-// Set to false to disable queue system and rely entirely on trip schedule
-export const QUEUE_ENABLED = false;
-
 export type VehicleType = "microbus" | "car";
 export type ShiftPeriod = "morning" | "afternoon" | "night";
 export type ApprovalStatus = "pending" | "approved" | "rejected";
-export type QueueStatus = "idle" | "in_queue" | "loading" | "departed";
 export type TripStatus = "none" | "pre_departure" | "active" | "completed";
 
 export interface DriverProfile {
@@ -27,13 +22,6 @@ export interface DriverProfile {
   rating: number;
   totalTrips: number;
   joinedAt: string;
-}
-
-export interface QueueInfo {
-  status: QueueStatus;
-  position: number;
-  totalDrivers: number;
-  estimatedWaitMinutes: number;
 }
 
 export interface ActiveTrip {
@@ -54,7 +42,7 @@ export interface ActiveTrip {
 
 interface DriverContextType {
   driver: DriverProfile | null;
-  queue: QueueInfo;
+  isOnShift: boolean;
   activeTrip: ActiveTrip | null;
   activeShiftId: number | null;
   shiftEndedExternally: boolean;
@@ -63,9 +51,7 @@ interface DriverContextType {
   signup: (data: Partial<DriverProfile> & { password: string }) => Promise<void>;
   hydrateFromAuth: (user: ApiUser, driverRecord: ApiDriver) => Promise<void>;
   logout: () => Promise<void>;
-  joinQueue: () => Promise<void>;
-  leaveQueue: () => void;
-  markArrived: () => void;
+  startShift: () => Promise<void>;
   selectTripForDeparture: (trip: ApiTrip) => void;
   startTrip: () => Promise<void>;
   arriveAtDestination: () => Promise<void>;
@@ -77,13 +63,6 @@ interface DriverContextType {
 
 const DRIVER_STORAGE_KEY = "@muasla_driver";
 const SHIFT_ID_KEY = "@muasla_shift_id";
-
-const DEFAULT_QUEUE: QueueInfo = {
-  status: "idle",
-  position: 0,
-  totalDrivers: 18,
-  estimatedWaitMinutes: 0,
-};
 
 const DriverContext = createContext<DriverContextType | null>(null);
 
@@ -105,30 +84,16 @@ function tripFromApiTrip(trip: ApiTrip): ActiveTrip {
   };
 }
 
-function queueFromShift(shift: ApiShift): QueueInfo {
-  const statusMap: Record<string, QueueStatus> = {
-    in_queue: "in_queue",
-    loading: "loading",
-    departed: "departed",
-    idle: "idle",
-  };
-  return {
-    status: statusMap[shift.queueStatus] ?? "in_queue",
-    position: shift.queuePosition ?? 1,
-    totalDrivers: 18,
-    estimatedWaitMinutes: (shift.queuePosition ?? 1) * 3,
-  };
-}
-
 export function DriverProvider({ children }: { children: React.ReactNode }) {
   const [driver, setDriver] = useState<DriverProfile | null>(null);
-  const [queue, setQueue] = useState<QueueInfo>(DEFAULT_QUEUE);
   const [activeTrip, setActiveTrip] = useState<ActiveTrip | null>(null);
   const [activeShiftId, setActiveShiftId] = useState<number | null>(null);
   const [shiftEndedExternally, setShiftEndedExternally] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const driverRef = useRef<DriverProfile | null>(null);
   const activeShiftIdRef = useRef<number | null>(null);
+
+  const isOnShift = activeShiftId !== null && !shiftEndedExternally;
 
   useEffect(() => { driverRef.current = driver; }, [driver]);
   useEffect(() => { activeShiftIdRef.current = activeShiftId; }, [activeShiftId]);
@@ -142,12 +107,11 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
       try {
         await api.shifts.getActive(d.dbId);
       } catch {
-        // 404 means shift is no longer active — it was ended externally
+        // 404 means shift is no longer active — ended externally
         setShiftEndedExternally(true);
         setActiveShiftId(null);
         activeShiftIdRef.current = null;
         setActiveTrip(null);
-        setQueue(DEFAULT_QUEUE);
         await AsyncStorage.removeItem(SHIFT_ID_KEY);
       }
     }, 30000);
@@ -180,7 +144,6 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
       const { shift, activeTrip: apiTrip } = await api.shifts.getActive(driverDbId);
       setActiveShiftId(shift.id);
       await AsyncStorage.setItem(SHIFT_ID_KEY, String(shift.id));
-      setQueue(queueFromShift(shift));
       if (apiTrip) {
         setActiveTrip(tripFromApiTrip(apiTrip));
       }
@@ -283,20 +246,13 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.removeItem(DRIVER_STORAGE_KEY);
     await AsyncStorage.removeItem(SHIFT_ID_KEY);
     setDriver(null);
-    setQueue(DEFAULT_QUEUE);
     setActiveTrip(null);
     setActiveShiftId(null);
   }, []);
 
-  const joinQueue = useCallback(async () => {
-    if (!driver?.dbId) {
-      // No DB record — just mark as ready
-      setQueue({ status: QUEUE_ENABLED ? "in_queue" : "loading", position: 1, totalDrivers: 1, estimatedWaitMinutes: 0 });
-      return;
-    }
-
+  const startShift = useCallback(async () => {
+    if (!driver?.dbId) return;
     try {
-      // POST /shifts always creates a brand-new record (never restores old)
       const { shift } = await api.shifts.create({
         driverId: driver.dbId,
         station: driver.station,
@@ -305,60 +261,21 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
       setActiveShiftId(shift.id);
       activeShiftIdRef.current = shift.id;
       await AsyncStorage.setItem(SHIFT_ID_KEY, String(shift.id));
-
-      if (QUEUE_ENABLED) {
-        // Full queue flow: track position via legacy queue API
-        setQueue(queueFromShift(shift));
-        api.queue.join(driver.dbId, driver.station).then((res) => {
-          setQueue((q) => ({
-            ...q,
-            position: res.totalDrivers,
-            totalDrivers: res.totalDrivers,
-            estimatedWaitMinutes: res.totalDrivers * 3,
-          }));
-        }).catch(() => {});
-      } else {
-        // Queue disabled: go straight to "ready to depart" state
-        setQueue({ status: "loading", position: 1, totalDrivers: 1, estimatedWaitMinutes: 0 });
-        api.shifts.update(shift.id, { queueStatus: "loading" }).catch(() => {});
-      }
-    } catch {
-      setQueue({ status: QUEUE_ENABLED ? "in_queue" : "loading", position: 1, totalDrivers: 1, estimatedWaitMinutes: 0 });
+    } catch (err) {
+      console.error("Failed to start shift:", err);
+      throw err;
     }
   }, [driver]);
-
-  const leaveQueue = useCallback(() => {
-    if (QUEUE_ENABLED && driver?.dbId) {
-      api.queue.leave(driver.dbId).catch(() => {});
-    }
-    if (activeShiftId) {
-      api.shifts.update(activeShiftId, { queueStatus: "idle" }).catch(() => {});
-    }
-    setQueue(DEFAULT_QUEUE);
-  }, [driver, activeShiftId]);
-
-  const markArrived = useCallback(() => {
-    if (QUEUE_ENABLED && driver?.dbId) {
-      api.queue.updateStatus(driver.dbId, "loading").catch(() => {});
-    }
-    if (activeShiftId) {
-      api.shifts.update(activeShiftId, { queueStatus: "loading" }).catch(() => {});
-    }
-    setQueue((q) => ({ ...q, status: "loading", position: 1, estimatedWaitMinutes: 2 }));
-  }, [driver, activeShiftId]);
 
   const selectTripForDeparture = useCallback((trip: ApiTrip) => {
     const at = tripFromApiTrip(trip);
     setActiveTrip(at);
     if (activeShiftId) {
-      api.shifts.update(activeShiftId, { activeTripId: trip.id, queueStatus: "loading" }).catch(() => {});
+      api.shifts.update(activeShiftId, { activeTripId: trip.id }).catch(() => {});
     }
   }, [activeShiftId]);
 
   const startTrip = useCallback(async () => {
-    if (QUEUE_ENABLED && driver?.dbId) {
-      api.queue.updateStatus(driver.dbId, "departed").catch(() => {});
-    }
     if (activeTrip?.dbId) {
       try {
         await api.trips.updateStatus(activeTrip.dbId, "active");
@@ -366,15 +283,11 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
         // continue even if status update fails
       }
     }
-    if (activeShiftId) {
-      api.shifts.update(activeShiftId, { queueStatus: "departed" }).catch(() => {});
-    }
     setActiveTrip((t) => {
       if (!t) return t;
       return { ...t, startedAt: new Date().toISOString() };
     });
-    setQueue({ status: "departed", position: 0, totalDrivers: 18, estimatedWaitMinutes: 0 });
-  }, [driver, activeTrip, activeShiftId]);
+  }, [activeTrip, activeShiftId]);
 
   const arriveAtDestination = useCallback(async () => {
     if (activeTrip?.dbId) {
@@ -392,10 +305,6 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
         await api.trips.updateStatus(activeTrip.dbId, "completed");
       } catch {}
     }
-    // End the whole shift — driver must request a new shift from admin for the next cycle
-    if (driver?.dbId) {
-      api.queue.leave(driver.dbId).catch(() => {});
-    }
     if (activeShiftId) {
       await api.shifts.end(activeShiftId).catch(() => {});
       setActiveShiftId(null);
@@ -403,13 +312,9 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
       await AsyncStorage.removeItem(SHIFT_ID_KEY);
     }
     setActiveTrip(null);
-    setQueue(DEFAULT_QUEUE);
-  }, [driver, activeTrip, activeShiftId]);
+  }, [activeTrip, activeShiftId]);
 
   const endShift = useCallback(async () => {
-    if (driver?.dbId) {
-      api.queue.leave(driver.dbId).catch(() => {});
-    }
     if (activeShiftId) {
       await api.shifts.end(activeShiftId).catch(() => {});
       setActiveShiftId(null);
@@ -417,9 +322,8 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
       await AsyncStorage.removeItem(SHIFT_ID_KEY);
     }
     setActiveTrip(null);
-    setQueue(DEFAULT_QUEUE);
     setShiftEndedExternally(false);
-  }, [driver, activeShiftId]);
+  }, [activeShiftId]);
 
   const clearEndedShift = useCallback(() => {
     setShiftEndedExternally(false);
@@ -438,7 +342,7 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
     <DriverContext.Provider
       value={{
         driver,
-        queue,
+        isOnShift,
         activeTrip,
         activeShiftId,
         shiftEndedExternally,
@@ -447,9 +351,7 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
         signup,
         hydrateFromAuth,
         logout,
-        joinQueue,
-        leaveQueue,
-        markArrived,
+        startShift,
         selectTripForDeparture,
         startTrip,
         arriveAtDestination,

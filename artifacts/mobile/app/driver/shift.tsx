@@ -30,7 +30,7 @@ const SEATS_OPTIONS = [7, 10, 12, 14, 16];
 export default function DriverShiftScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { driver, updateShift, joinQueue, activeShiftId, clearEndedShift } = useDriver();
+  const { driver, updateShift, startShift, activeShiftId, clearEndedShift } = useDriver();
 
   // Clear the "shift ended externally" flag as soon as driver arrives here to take action
   useEffect(() => { clearEndedShift(); }, []);
@@ -131,7 +131,7 @@ export default function DriverShiftScreen() {
     // Cancel the approved request so it won't block future requests
     api.shiftRequests.cancel(approvedRequest.id).catch(() => {});
     // Create a brand new shift record (backend always inserts fresh)
-    await joinQueue();
+    await startShift();
     router.replace("/driver");
   }
 
