@@ -213,7 +213,7 @@ export default function DriverNotificationsScreen() {
               </Text>
               <Text style={[styles.notifTime, { color: colors.mutedForeground }]}>{notif.time}</Text>
             </View>
-            <Text style={[styles.notifBody, { color: colors.onSurfaceVariant }]} numberOfLines={2}>
+            <Text style={[styles.notifBody, { color: colors.mutedForeground }]} numberOfLines={2}>
               {notif.body}
             </Text>
           </View>

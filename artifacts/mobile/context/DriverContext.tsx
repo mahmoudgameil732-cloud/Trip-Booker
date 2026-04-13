@@ -379,17 +379,19 @@ export function DriverProvider({ children }: { children: React.ReactNode }) {
         await api.trips.updateStatus(activeTrip.dbId, "completed");
       } catch {}
     }
+    // End the whole shift — driver must request a new shift from admin for the next cycle
+    if (driver?.dbId) {
+      api.queue.leave(driver.dbId).catch(() => {});
+    }
     if (activeShiftId) {
-      api.shifts.update(activeShiftId, { activeTripId: null, queueStatus: "in_queue" }).catch(() => {});
+      await api.shifts.end(activeShiftId).catch(() => {});
+      setActiveShiftId(null);
+      activeShiftIdRef.current = null;
+      await AsyncStorage.removeItem(SHIFT_ID_KEY);
     }
     setActiveTrip(null);
-    setQueue((q) => ({
-      status: "in_queue",
-      position: 1,
-      totalDrivers: q.totalDrivers,
-      estimatedWaitMinutes: 0,
-    }));
-  }, [activeTrip, activeShiftId]);
+    setQueue(DEFAULT_QUEUE);
+  }, [driver, activeTrip, activeShiftId]);
 
   const endShift = useCallback(async () => {
     if (driver?.dbId) {

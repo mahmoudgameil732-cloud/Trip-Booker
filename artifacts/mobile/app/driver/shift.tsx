@@ -30,7 +30,10 @@ const SEATS_OPTIONS = [7, 10, 12, 14, 16];
 export default function DriverShiftScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { driver, updateShift, joinQueue, activeShiftId } = useDriver();
+  const { driver, updateShift, joinQueue, activeShiftId, clearEndedShift } = useDriver();
+
+  // Clear the "shift ended externally" flag as soon as driver arrives here to take action
+  useEffect(() => { clearEndedShift(); }, []);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom || 24;
@@ -414,7 +417,7 @@ export default function DriverShiftScreen() {
                       borderColor: active ? colors.primary : "transparent",
                     }]}
                   >
-                    <Feather name={s.icon} size={20} color={active ? colors.primary : colors.onSurfaceVariant} />
+                    <Feather name={s.icon} size={20} color={active ? colors.primary : colors.mutedForeground} />
                     <Text style={[styles.optionLabel, { color: active ? colors.primary : colors.foreground }]}>
                       {s.label} ({s.labelAr})
                     </Text>

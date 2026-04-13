@@ -86,7 +86,7 @@ export default function RoleSelectScreen() {
             ]}
           >
             <View style={[styles.cardIcon, { backgroundColor: selected === "rider" ? colors.primary : colors.surfaceContainerHigh }]}>
-              <Feather name="user" size={28} color={selected === "rider" ? "#fff" : colors.onSurfaceVariant} />
+              <Feather name="user" size={28} color={selected === "rider" ? "#fff" : colors.mutedForeground} />
             </View>
             <View style={styles.cardText}>
               <Text style={[styles.cardTitle, { color: selected === "rider" ? colors.primary : colors.foreground }]}>
@@ -124,7 +124,7 @@ export default function RoleSelectScreen() {
             ]}
           >
             <View style={[styles.cardIcon, { backgroundColor: selected === "driver" ? colors.primary : colors.surfaceContainerHigh }]}>
-              <Feather name="truck" size={28} color={selected === "driver" ? "#fff" : colors.onSurfaceVariant} />
+              <Feather name="truck" size={28} color={selected === "driver" ? "#fff" : colors.mutedForeground} />
             </View>
             <View style={styles.cardText}>
               <View style={styles.cardTitleRow}>

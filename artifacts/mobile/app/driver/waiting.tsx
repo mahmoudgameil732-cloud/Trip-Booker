@@ -114,7 +114,7 @@ export default function DriverWaitingScreen() {
                       ? "#fff"
                       : step.status === "active"
                       ? colors.primary
-                      : colors.outline
+                      : colors.mutedForeground
                   }
                 />
               </View>
@@ -150,7 +150,7 @@ export default function DriverWaitingScreen() {
 
       {/* Vehicle Info */}
       <View style={[styles.card, { backgroundColor: colors.surfaceContainerLow }]}>
-        <Text style={[styles.sectionLabel, { color: colors.onSurfaceVariant }]}>Your Application</Text>
+        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Your Application</Text>
         {[
           { icon: "user" as const, label: "Name", value: driver?.name ?? "—" },
           { icon: "phone" as const, label: "Phone", value: driver?.phone ?? "—" },

@@ -194,7 +194,7 @@ export default function DriverDepartureScreen() {
         {OPERATIONAL_INSTRUCTIONS.map((inst, i) => (
           <View key={i} style={styles.instructionRow}>
             <Feather name={inst.icon} size={15} color={colors.primary} />
-            <Text style={[styles.instructionText, { color: colors.onSurfaceVariant }]}>{inst.text}</Text>
+            <Text style={[styles.instructionText, { color: colors.mutedForeground }]}>{inst.text}</Text>
           </View>
         ))}
       </View>
@@ -202,7 +202,7 @@ export default function DriverDepartureScreen() {
       {/* Depart Button */}
       <View style={[styles.departCard, { backgroundColor: colors.surfaceContainerLow }]}>
         <Text style={[styles.departCardTitle, { color: colors.foreground }]}>Ready for Departure?</Text>
-        <Text style={[styles.departCardSub, { color: colors.onSurfaceVariant }]}>
+        <Text style={[styles.departCardSub, { color: colors.mutedForeground }]}>
           Scheduled departure at <Text style={{ fontWeight: "700", color: colors.foreground }}>{currentTrip?.departureTime ?? "—"}</Text> from {currentTrip?.fromCity ?? driver?.station ?? "—"}
         </Text>
 

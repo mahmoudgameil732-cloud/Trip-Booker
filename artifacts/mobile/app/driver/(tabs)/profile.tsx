@@ -126,7 +126,7 @@ export default function DriverProfileScreen() {
 
       {/* Contact Info */}
       <View style={[styles.section, { backgroundColor: colors.surfaceContainerLowest }]}>
-        <Text style={[styles.sectionTitle, { color: colors.onSurfaceVariant }]}>Contact Information</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Contact Information</Text>
         {[
           { icon: "phone" as const, label: "Phone Number", value: driver?.phone ?? "—" },
           { icon: "mail" as const, label: "Email Address", value: driver?.email || "Not provided" },
@@ -145,7 +145,7 @@ export default function DriverProfileScreen() {
 
       {/* Assignment Details */}
       <View style={[styles.section, { backgroundColor: colors.surfaceContainerLowest }]}>
-        <Text style={[styles.sectionTitle, { color: colors.onSurfaceVariant }]}>Assignment Details</Text>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Assignment Details</Text>
         {[
           { icon: "truck" as const, label: "Vehicle Type", value: driver?.vehicleType === "microbus" ? `Microbus ${driver.vehicleNumber}` : `Car ${driver?.vehicleNumber}` },
           { icon: "map-pin" as const, label: "Base Station", value: driver?.station ?? "—" },
@@ -186,14 +186,14 @@ export default function DriverProfileScreen() {
               <Text style={[styles.menuLabel, { color: colors.foreground }]}>{item.label}</Text>
               <Text style={[styles.menuSub, { color: colors.mutedForeground }]}>{item.sub}</Text>
             </View>
-            <Feather name="chevron-right" size={18} color={colors.outline} />
+            <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
           </Pressable>
         ))}
       </View>
 
       {/* Switch Role */}
       <View style={[styles.roleSection, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.border }]}>
-        <Text style={[styles.roleSectionTitle, { color: colors.onSurfaceVariant }]}>Switch Role</Text>
+        <Text style={[styles.roleSectionTitle, { color: colors.mutedForeground }]}>Switch Role</Text>
         <Pressable
           onPress={handleSwitchToRider}
           disabled={switchingRole}

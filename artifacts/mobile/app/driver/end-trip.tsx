@@ -27,9 +27,9 @@ export default function DriverEndTripScreen() {
   const platformFee = -85;
   const total = baseFare + peakBonus + platformFee;
 
-  function handleEndTrip() {
-    endTrip();
-    router.replace("/driver");
+  async function handleEndTrip() {
+    await endTrip();
+    router.replace("/driver/shift");
   }
 
   return (
@@ -45,8 +45,8 @@ export default function DriverEndTripScreen() {
         </View>
         <Text style={[styles.completionTitle, { color: colors.primary }]}>Trip Complete</Text>
         <Text style={[styles.completionTitleAr, { color: colors.foreground }]}>تم اكتمال الرحلة</Text>
-        <Text style={[styles.completionSub, { color: colors.onSurfaceVariant }]}>
-          Great job! You've successfully finished your shift on route {activeTrip?.route ?? "Cairo — Alexandria"}.
+        <Text style={[styles.completionSub, { color: colors.mutedForeground }]}>
+          Great job! Trip complete on route {activeTrip?.route ?? "Cairo — Alexandria"}.{"\n"}Submit a new shift request to continue working.
         </Text>
       </View>
 
@@ -71,7 +71,7 @@ export default function DriverEndTripScreen() {
               <View style={styles.routeDotInner} />
             </View>
             <View>
-              <Text style={[styles.routeStopLabel, { color: colors.outline }]}>Start Point</Text>
+              <Text style={[styles.routeStopLabel, { color: colors.mutedForeground }]}>Start Point</Text>
               <Text style={[styles.routeStopName, { color: colors.foreground }]}>
                 {activeTrip?.from ?? "6th of October Station"}
               </Text>
@@ -83,7 +83,7 @@ export default function DriverEndTripScreen() {
               <View style={styles.routeDotInner} />
             </View>
             <View>
-              <Text style={[styles.routeStopLabel, { color: colors.outline }]}>End Point</Text>
+              <Text style={[styles.routeStopLabel, { color: colors.mutedForeground }]}>End Point</Text>
               <Text style={[styles.routeStopName, { color: colors.foreground }]}>
                 {activeTrip?.to ?? "Tahrir Square Hub"}
               </Text>
@@ -120,7 +120,7 @@ export default function DriverEndTripScreen() {
           { label: "Platform Fee", value: `EGP ${platformFee}.00`, positive: false },
         ].map((item) => (
           <View key={item.label} style={[styles.earningRow, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.earningLabel, { color: colors.onSurfaceVariant }]}>{item.label}</Text>
+            <Text style={[styles.earningLabel, { color: colors.mutedForeground }]}>{item.label}</Text>
             <Text
               style={[
                 styles.earningValue,
@@ -169,8 +169,11 @@ export default function DriverEndTripScreen() {
         onPress={handleEndTrip}
         style={({ pressed }) => [styles.newTripBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 }]}
       >
-        <Feather name="refresh-cw" size={18} color="#fff" />
-        <Text style={styles.newTripBtnText}>Start New Shift</Text>
+        <Feather name="send" size={18} color="#fff" />
+        <View>
+          <Text style={styles.newTripBtnText}>Request New Shift</Text>
+          <Text style={{ color: "rgba(255,255,255,0.75)", fontSize: 12, fontWeight: "500" }}>طلب شيفت جديد من المشرف</Text>
+        </View>
       </Pressable>
 
       <Pressable

@@ -28,7 +28,8 @@ export default function DriverHomeScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 84 : insets.bottom + 84;
 
-  const isOnShift = queue.status !== "idle";
+  // Treat driver as offline if their shift was ended externally
+  const isOnShift = !shiftEndedExternally && queue.status !== "idle";
   const tripActive = activeTrip?.startedAt != null;
 
   return (
@@ -53,23 +54,37 @@ export default function DriverHomeScreen() {
       </View>
 
       <View style={styles.body}>
-        {/* Shift ended externally banner */}
-        {shiftEndedExternally && (
-          <View style={[styles.shiftEndedCard, { backgroundColor: "#fef2f2", borderColor: "#fca5a5" }]}>
-            <View style={styles.shiftEndedIcon}>
-              <Feather name="alert-octagon" size={22} color="#dc2626" />
+        {/* Shift ended externally — full CTA to request new shift */}
+        {shiftEndedExternally ? (
+          <>
+            <View style={[styles.shiftEndedCard, { backgroundColor: "#fef2f2", borderColor: "#fca5a5" }]}>
+              <View style={styles.shiftEndedIcon}>
+                <Feather name="alert-octagon" size={22} color="#dc2626" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.shiftEndedTitle, { color: "#dc2626" }]}>Shift Ended by Admin</Text>
+                <Text style={[styles.shiftEndedSub, { color: "#b91c1c" }]}>
+                  تم إنهاء شيفتك من قِبل المشرف{"\n"}You must request a new shift to continue working.
+                </Text>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.shiftEndedTitle, { color: "#dc2626" }]}>Your shift has been ended</Text>
-              <Text style={[styles.shiftEndedSub, { color: "#b91c1c" }]}>
-                تم إنهاء شيفتك · Please start a new shift to continue working
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* Start / Active shift CTA */}
-        {!isOnShift ? (
+            <Pressable
+              onPress={() => router.push("/driver/shift")}
+              style={({ pressed }) => [
+                styles.startShiftBtn,
+                { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
+              ]}
+            >
+              <View>
+                <Text style={styles.startShiftTitle}>Request New Shift</Text>
+                <Text style={styles.startShiftSub}>طلب شيفت جديد من المشرف</Text>
+              </View>
+              <View style={styles.playIcon}>
+                <Feather name="send" size={22} color={colors.primary} />
+              </View>
+            </Pressable>
+          </>
+        ) : !isOnShift ? (
           <Pressable
             onPress={() => router.push("/driver/shift")}
             style={({ pressed }) => [
@@ -78,8 +93,8 @@ export default function DriverHomeScreen() {
             ]}
           >
             <View>
-              <Text style={styles.startShiftTitle}>Start Shift</Text>
-              <Text style={styles.startShiftSub}>بدء الشيفت</Text>
+              <Text style={styles.startShiftTitle}>Request Shift</Text>
+              <Text style={styles.startShiftSub}>طلب شيفت · بدء العمل</Text>
             </View>
             <View style={styles.playIcon}>
               <Feather name="play" size={24} color={colors.primary} />
